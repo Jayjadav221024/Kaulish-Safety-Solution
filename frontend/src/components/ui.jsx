@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LoaderCircle, X, Inbox, TriangleAlert } from 'lucide-react';
 import { isOverdue } from '../utils/helpers';
 
@@ -157,7 +158,7 @@ export function PageLoader() {
 export function EmptyState({ icon: Icon = Inbox, title, description, action }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-brand-700 text-brand-700 ring-8 ring-brand-50/50">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 ring-8 ring-brand-50/40">
         <Icon className="h-7 w-7" />
       </div>
       <h3 className="text-base font-semibold text-ink">{title}</h3>
@@ -168,6 +169,21 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action }) {
 }
 
 /* ---------------- Badges ---------------- */
+/** Small pill with a number, perfectly centred (fixed height + min width = a circle for 1 digit). */
+export function CountBadge({ count, active, className }) {
+  return (
+    <span
+      className={cx(
+        'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] leading-none font-semibold tabular-nums transition-colors',
+        active ? 'bg-brand-100 text-brand-700' : 'bg-slate-200/80 text-slate-500',
+        className
+      )}
+    >
+      {count ?? 0}
+    </span>
+  );
+}
+
 const BADGE = {
   paid: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
   partial: 'bg-amber-50 text-amber-700 ring-amber-600/20',
@@ -204,11 +220,12 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
 
   if (!open) return null;
   const widths = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' };
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+  // Rendered into <body> so no transformed/overflow-hidden parent can clip or misplace it.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">
       <div className="animate-fade-in absolute inset-0 bg-ink/50" onClick={onClose} />
       <div className={cx('animate-sheet-up relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-xl', widths[size])}>
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
           <div>
             <h2 className="text-lg font-semibold text-ink">{title}</h2>
             {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
@@ -218,9 +235,10 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
           </button>
         </div>
         <div className="overflow-y-auto overscroll-contain px-6 py-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:rounded-b-3xl">{footer}</div>}
+        {footer && <div className="flex shrink-0 justify-end gap-2 rounded-b-none border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:rounded-b-xl">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

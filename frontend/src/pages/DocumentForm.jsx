@@ -10,6 +10,7 @@ import {
   GST_RATES, STATES, UNITS, addDays, amountInWords, computeTotals, errorMessage, formatMoney, joinAddress,
   stateByCode, toInputDate,
 } from '../utils/helpers';
+import DatePicker from '../components/DatePicker';
 
 const newRow = (gst = 5) => ({
   key: Math.random().toString(36).slice(2),
@@ -235,8 +236,8 @@ export default function DocumentForm({ type }) {
               <input className="input font-medium" value={number} disabled />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Input label={`${label} date`} type="date" required value={date} onChange={(e) => onDateChange(e.target.value)} />
-              <Input label={isQuote ? 'Valid till' : 'Due date'} type="date" value={dueDate} onChange={(e) => { setDueDate(e.target.value); setDueTouched(true); }} />
+              <DatePicker label={`${label} date`} required value={date} onChange={onDateChange} />
+              <DatePicker label={isQuote ? 'Valid till' : 'Due date'} value={dueDate} min={date} onChange={(v) => { setDueDate(v); setDueTouched(true); }} />
             </div>
             <Select label="Place of supply" value={posCode} onChange={(e) => setPosCode(e.target.value)} hint={intra ? 'Same state → CGST + SGST' : 'Other state → IGST'}>
               {STATES.map((s) => <option key={s.code} value={s.code}>{s.name} ({s.code})</option>)}

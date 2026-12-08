@@ -3,9 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Plus, Search, Download, Eye, ReceiptText, FileText, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import api, { downloadPdf } from '../api/client';
-import { Button, EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { Button, CountBadge, EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { errorMessage, formatDate, formatMoney } from '../utils/helpers';
+import DatePicker from '../components/DatePicker';
 
 const TABS = {
   invoice: [
@@ -123,25 +124,23 @@ export default function Documents({ type }) {
                   setStatus(key);
                   setPage(1);
                 }}
-                className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition ${
+                className={`flex h-8 items-center gap-2 rounded-md px-3 text-sm leading-none font-medium whitespace-nowrap transition ${
                   status === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
                 {text}
-                <span className={`rounded-full px-1.5 text-xs ${status === key ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-slate-500'}`}>
-                  {s[countKey] || 0}
-                </span>
+                <CountBadge count={s[countKey] || 0} active={status === key} />
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input className="input w-64 pl-9" placeholder="Search number or customer" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="input w-full pl-9 sm:w-64" placeholder="Search number or customer" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
-            <input type="date" className="input w-auto" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} title="From date" />
+            <DatePicker className="w-[150px]" inputClassName="pr-7" placeholder="From date" title="From date" value={from} max={to || undefined} onChange={(v) => { setFrom(v); setPage(1); }} />
             <span className="text-slate-400">–</span>
-            <input type="date" className="input w-auto" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} title="To date" />
+            <DatePicker className="w-[150px]" inputClassName="pr-7" placeholder="To date" title="To date" value={to} min={from || undefined} onChange={(v) => { setTo(v); setPage(1); }} />
             {hasFilters && (
               <Button variant="ghost" size="sm" icon={X} onClick={() => { setQ(''); setFrom(''); setTo(''); }}>Clear</Button>
             )}

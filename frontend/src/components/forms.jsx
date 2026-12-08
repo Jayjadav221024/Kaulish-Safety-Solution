@@ -5,6 +5,7 @@ import { Button, Input, Modal, Select, Textarea } from './ui';
 import {
   GST_RATES, PAYMENT_MODES, STATES, UNITS, errorMessage, formatMoney, isValidGstin, stateByCode, toInputDate,
 } from '../utils/helpers';
+import DatePicker from './DatePicker';
 
 /* ======================= Customer ======================= */
 const emptyCustomer = {
@@ -201,7 +202,7 @@ export function PaymentModal({ open, onClose, invoice, onSaved }) {
     >
       <form id="payment-form" onSubmit={submit} className="grid grid-cols-2 gap-4">
         <Input className="col-span-2" label="Amount received (₹)" type="number" step="0.01" min="0.01" max={balance} required autoFocus value={form.amount ?? ''} onChange={(e) => set('amount', e.target.value)} />
-        <Input label="Date" type="date" required value={form.date || ''} onChange={(e) => set('date', e.target.value)} />
+        <DatePicker label="Date" required value={form.date || ''} onChange={(v) => set('date', v)} />
         <Select label="Mode" value={form.mode} onChange={(e) => set('mode', e.target.value)}>
           {PAYMENT_MODES.map((m) => <option key={m}>{m}</option>)}
         </Select>
