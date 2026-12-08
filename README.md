@@ -22,7 +22,7 @@ Kualish Safety Solution/
 - **Settings**: logo upload, business details, bank and UPI, invoice prefixes, default terms, round-off, HSN summary toggle
 - **Users & Access (admin panel)**: create logins for your team, choose a role (Administrator, Manager, Billing Staff, Accountant, Viewer) or pick exact permissions per module (view / create / edit / delete), disable or delete users, reset passwords. Every rule is enforced on the server, not just hidden in the UI.
 - **PDF colour themes**: 8 presets plus any custom colour (Settings → PDF design), with a PAID stamp on fully paid invoices
-- Clean modern UI using the Plus Jakarta Sans font (bundled, works offline); works on desktop and mobile
+- Clean modern UI using the Inter font (bundled, works offline); works on desktop and mobile
 
 ## Requirements
 
@@ -104,4 +104,4 @@ All routes are under `/api` and need `Authorization: Bearer <token>` except logi
 | GET/POST/PUT/DELETE | `/users`, `/users/:id` | User management (admin only) |
 | PUT | `/users/:id/password` | Reset a user's password (admin only) |
 
-The app and PDFs use the open-source Plus Jakarta Sans font (bundled in `backend/src/assets/fonts` and `frontend/src/assets/fonts`, SIL Open Font License), which includes the ₹ symbol.
+The app and PDFs use the open-source Inter font (bundled in `backend/src/assets/fonts` and `frontend/src/assets/fonts`, SIL Open Font License), which includes the ₹ symbol.

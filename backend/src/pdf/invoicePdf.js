@@ -7,16 +7,16 @@ import { amountInWords } from '../utils/numberToWords.js';
 import { hsnSummary, r2 } from '../utils/calc.js';
 
 /* ------------------------------------------------------------------ */
-/* Fonts (Plus Jakarta Sans, SIL OFL) - falls back to Helvetica         */
+/* Fonts (Inter, SIL OFL) - falls back to Helvetica         */
 /* ------------------------------------------------------------------ */
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FONT_DIR = path.join(__dirname, '../assets/fonts');
 const FONT_FILES = {
-  R: 'PlusJakartaSans_400Regular.ttf',
-  S: 'PlusJakartaSans_500Medium.ttf',
-  M: 'PlusJakartaSans_600SemiBold.ttf',
-  B: 'PlusJakartaSans_700Bold.ttf',
-  X: 'PlusJakartaSans_800ExtraBold.ttf',
+  R: 'Inter_400Regular.ttf',
+  S: 'Inter_500Medium.ttf',
+  M: 'Inter_600SemiBold.ttf',
+  B: 'Inter_700Bold.ttf',
+  X: 'Inter_700Bold.ttf',
 };
 const HAS_FONTS = Object.values(FONT_FILES).every((f) => fs.existsSync(path.join(FONT_DIR, f)));
 const FONT = HAS_FONTS

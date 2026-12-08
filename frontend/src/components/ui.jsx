@@ -6,8 +6,8 @@ const cx = (...c) => c.filter(Boolean).join(' ');
 
 /* ---------------- Button ---------------- */
 const VARIANTS = {
-  primary: 'bg-brand-700 text-white hover:bg-brand-800 shadow-sm shadow-brand-900/20 ring-1 ring-inset ring-white/10',
-  secondary: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-[0_1px_2px_rgb(16_24_20/0.05)]',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800 shadow-sm',
+  secondary: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm',
   ghost: 'text-slate-600 hover:bg-slate-100',
   danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
   'danger-ghost': 'text-red-600 hover:bg-red-50',
@@ -15,16 +15,16 @@ const VARIANTS = {
 };
 const SIZES = {
   sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-12 px-5 text-[15px] gap-2 rounded-xl',
-  icon: 'h-10 w-10 justify-center rounded-xl',
+  md: 'h-9 px-3.5 text-sm gap-2 rounded-lg',
+  lg: 'h-11 px-5 text-sm gap-2 rounded-lg',
+  icon: 'h-9 w-9 justify-center rounded-lg',
 };
 
 export function Button({ variant = 'primary', size = 'md', loading, icon: Icon, children, className, ...props }) {
   return (
     <button
       className={cx(
-        'inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition active:scale-[0.98]',
+        'inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition active:scale-[0.98]',
         'focus-visible:ring-4 focus-visible:ring-brand-500/20 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],
         SIZES[size],
@@ -119,7 +119,7 @@ export function PageHeader({ title, subtitle, actions, back }) {
       <div className="flex items-center gap-3">
         {back}
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
         </div>
       </div>
@@ -133,7 +133,7 @@ export function Card({ title, actions, children, className, bodyClassName }) {
     <div className={cx('card', className)}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <h3 className="text-[15px] font-bold text-ink">{title}</h3>
+          <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
           {actions}
         </div>
       )}
@@ -148,7 +148,7 @@ export function Spinner({ className = 'h-6 w-6' }) {
 
 export function PageLoader() {
   return (
-    <div className="flex h-64 items-center justify-center">
+    <div className="animate-fade-in flex h-64 items-center justify-center [animation-delay:120ms]">
       <Spinner className="h-8 w-8" />
     </div>
   );
@@ -157,10 +157,10 @@ export function PageLoader() {
 export function EmptyState({ icon: Icon = Inbox, title, description, action }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-brand-100 text-brand-700 ring-8 ring-brand-50/50">
+      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-brand-700 text-brand-700 ring-8 ring-brand-50/50">
         <Icon className="h-7 w-7" />
       </div>
-      <h3 className="text-base font-bold text-ink">{title}</h3>
+      <h3 className="text-base font-semibold text-ink">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -194,10 +194,11 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
     if (!open) return;
     const onKey = (e) => e.key === 'Escape' && onClose?.();
     document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      document.body.style.overflow = prev;
     };
   }, [open, onClose]);
 
@@ -205,18 +206,18 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
   const widths = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' };
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
-      <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={onClose} />
-      <div className={cx('relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl', widths[size])}>
+      <div className="animate-fade-in absolute inset-0 bg-ink/50" onClick={onClose} />
+      <div className={cx('animate-sheet-up relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-xl', widths[size])}>
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
           <div>
-            <h2 className="text-lg font-extrabold text-ink">{title}</h2>
+            <h2 className="text-lg font-semibold text-ink">{title}</h2>
             {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-6 py-5">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:rounded-b-3xl">{footer}</div>}
       </div>
     </div>
@@ -317,7 +318,7 @@ export function Combobox({
         onKeyDown={onKeyDown}
       />
       {open && (filtered.length > 0 || footer) && (
-        <div className="absolute z-30 mt-1.5 max-h-72 w-full min-w-[280px] overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-pop">
+        <div className="animate-fade-in absolute z-30 mt-1.5 max-h-72 w-full min-w-[min(280px,90vw)] overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-1 shadow-pop">
           {filtered.map((o, i) => (
             <button
               type="button"

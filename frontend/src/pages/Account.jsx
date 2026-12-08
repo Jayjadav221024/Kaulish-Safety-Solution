@@ -69,13 +69,13 @@ export default function Account() {
         <Card title="Your access">
           <div className="mb-4 rounded-xl bg-brand-50 p-4">
             <p className="text-xs font-semibold text-brand-700">Role</p>
-            <p className="text-lg font-extrabold text-brand-900">{role.label}</p>
+            <p className="text-lg font-semibold text-brand-900">{role.label}</p>
             <p className="text-xs text-brand-800/70">{role.description}</p>
           </div>
           <ul className="space-y-3">
             {PERMISSION_GROUPS.map((g) => (
               <li key={g.key}>
-                <p className="text-sm font-bold text-ink">{g.label}</p>
+                <p className="text-sm font-semibold text-ink">{g.label}</p>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {g.actions.map(([a, text]) => {
                     const on = can(`${g.key}:${a}`);

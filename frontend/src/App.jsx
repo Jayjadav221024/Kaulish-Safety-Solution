@@ -1,18 +1,40 @@
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useApp } from './context/AppContext';
 import Layout from './components/Layout';
 import { EmptyState, PageLoader } from './components/ui';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Documents from './pages/Documents';
-import DocumentForm from './pages/DocumentForm';
-import DocumentView from './pages/DocumentView';
-import Customers from './pages/Customers';
-import Products from './pages/Products';
-import Settings from './pages/Settings';
-import Users from './pages/Users';
-import Account from './pages/Account';
+
+// Pages are split into separate chunks so the first load is fast; each is fetched on demand.
+const pages = {
+  Login: () => import('./pages/Login'),
+  Dashboard: () => import('./pages/Dashboard'),
+  Documents: () => import('./pages/Documents'),
+  DocumentForm: () => import('./pages/DocumentForm'),
+  DocumentView: () => import('./pages/DocumentView'),
+  Customers: () => import('./pages/Customers'),
+  Products: () => import('./pages/Products'),
+  Settings: () => import('./pages/Settings'),
+  Users: () => import('./pages/Users'),
+  Account: () => import('./pages/Account'),
+};
+const Login = lazy(pages.Login);
+const Dashboard = lazy(pages.Dashboard);
+const Documents = lazy(pages.Documents);
+const DocumentForm = lazy(pages.DocumentForm);
+const DocumentView = lazy(pages.DocumentView);
+const Customers = lazy(pages.Customers);
+const Products = lazy(pages.Products);
+const Settings = lazy(pages.Settings);
+const Users = lazy(pages.Users);
+const Account = lazy(pages.Account);
+
+/** Warm up the remaining page chunks while the browser is idle, so navigation feels instant. */
+function prefetchPages() {
+  const run = () => Object.values(pages).forEach((load) => load().catch(() => {}));
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 3000 });
+  else setTimeout(run, 1500);
+}
 
 function Protected({ children }) {
   const { user, loading } = useApp();
@@ -51,7 +73,12 @@ function Home() {
 export default function App() {
   const { user, loading } = useApp();
 
+  useEffect(() => {
+    if (user) prefetchPages();
+  }, [user]);
+
   return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center"><PageLoader /></div>}>
     <Routes>
       <Route path="/login" element={!loading && user ? <Navigate to="/" replace /> : <Login />} />
       <Route element={<Protected><Layout /></Protected>}>
@@ -72,5 +99,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

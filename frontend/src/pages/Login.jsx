@@ -30,44 +30,42 @@ export default function Login() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* brand panel */}
-      <div className="relative hidden overflow-hidden bg-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-brand-600/40 blur-3xl" />
-        <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-accent-400/15 blur-3xl" />
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-lg font-extrabold text-brand-800">KS</div>
+      <div className="hidden border-r border-slate-200 bg-slate-50 p-12 lg:flex lg:flex-col lg:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-700 text-sm font-semibold text-white">KS</div>
           <div>
-            <p className="text-lg font-bold tracking-tight">KUALISH SAFETY SOLUTION</p>
-            <p className="text-sm text-brand-200">Safety • Strength • Style</p>
+            <p className="text-sm font-semibold text-ink">KUALISH SAFETY SOLUTION</p>
+            <p className="text-xs text-slate-500">Safety • Strength • Style</p>
           </div>
         </div>
-        <div className="relative">
-          <h2 className="text-[42px] leading-[1.1] font-extrabold tracking-tight text-white">
+        <div>
+          <h2 className="text-4xl leading-tight font-semibold tracking-tight">
             Billing made simple<br />for your safety business.
           </h2>
-          <ul className="mt-8 space-y-4 text-brand-100">
+          <ul className="mt-8 space-y-4 text-sm text-slate-600">
             {[
               [ReceiptText, 'GST invoices and quotations in seconds'],
               [IndianRupee, 'Track payments and outstanding balances'],
               [ShieldCheck, 'Professional PDFs with UPI QR code'],
             ].map(([Icon, t]) => (
               <li key={t} className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-accent-300 ring-1 ring-white/10"><Icon className="h-5 w-5" /></span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-brand-700"><Icon className="h-[18px] w-[18px]" strokeWidth={1.75} /></span>
                 {t}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-brand-300">Vadodara, Gujarat</p>
+        <p className="text-xs text-slate-400">Vadodara, Gujarat</p>
       </div>
 
       {/* form */}
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 font-bold text-white">KS</div>
-            <p className="font-bold">KUALISH SAFETY SOLUTION</p>
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-700 text-sm font-semibold text-white">KS</div>
+            <p className="font-semibold">KUALISH SAFETY SOLUTION</p>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">Welcome back</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Welcome back</h1>
           <p className="mt-1 text-sm text-slate-500">Sign in to manage your invoices.</p>
 
           <form onSubmit={submit} className="mt-8 space-y-4">

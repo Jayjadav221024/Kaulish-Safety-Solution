@@ -350,7 +350,7 @@ export default function DocumentForm({ type }) {
           <div className="mt-4 rounded-xl bg-brand-50 p-4">
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-semibold text-brand-800">Total</span>
-              <span className="text-2xl font-bold tracking-tight text-brand-800">{formatMoney(totals.grandTotal)}</span>
+              <span className="text-2xl font-semibold tracking-tight text-brand-800">{formatMoney(totals.grandTotal)}</span>
             </div>
             <p className="mt-1 text-xs text-brand-700/80">{amountInWords(totals.grandTotal)}</p>
           </div>
@@ -362,7 +362,7 @@ export default function DocumentForm({ type }) {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="hidden sm:block">
             <p className="text-xs text-slate-500">Total amount</p>
-            <p className="text-lg font-bold text-slate-900">{formatMoney(totals.grandTotal)}</p>
+            <p className="text-lg font-semibold text-slate-900">{formatMoney(totals.grandTotal)}</p>
           </div>
           <div className="flex flex-1 justify-end gap-2">
             <div className="hidden sm:block"><Button variant="secondary" onClick={() => navigate(-1)}>Cancel</Button></div>

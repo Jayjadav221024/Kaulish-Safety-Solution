@@ -32,37 +32,37 @@ function ThemePreview({ color, company }) {
       <div className="relative overflow-hidden px-5 py-4 text-white" style={{ background: color }}>
         <div className="absolute -top-10 -right-6 h-32 w-32 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-xs font-extrabold" style={{ color }}>
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-xs font-semibold" style={{ color }}>
             {company?.logo ? <img src={company.logo} alt="" className="h-8 w-8 object-contain" /> : 'KS'}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-extrabold">{company?.name}</p>
+            <p className="truncate text-sm font-semibold">{company?.name}</p>
             <p className="truncate text-[10px] opacity-80">{company?.tagline}</p>
           </div>
-          <p className="text-base font-extrabold tracking-wide">TAX INVOICE</p>
+          <p className="text-base font-semibold tracking-wide">TAX INVOICE</p>
         </div>
       </div>
       <div className="space-y-3 p-4">
         <div className="grid grid-cols-4 gap-2">
           {['Date', 'Due', 'Supply'].map((l) => (
             <div key={l} className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5">
-              <p className="text-[8px] font-bold text-slate-400 uppercase">{l}</p>
-              <p className="text-[10px] font-bold text-slate-700">08 Dec</p>
+              <p className="text-[8px] font-semibold text-slate-400 uppercase">{l}</p>
+              <p className="text-[10px] font-semibold text-slate-700">08 Dec</p>
             </div>
           ))}
           <div className="rounded-md px-2 py-1.5 text-white" style={{ background: color, filter: 'brightness(0.8)' }}>
-            <p className="text-[8px] font-bold uppercase opacity-80">Due</p>
-            <p className="text-[10px] font-extrabold">₹1,22,599</p>
+            <p className="text-[8px] font-semibold uppercase opacity-80">Due</p>
+            <p className="text-[10px] font-semibold">₹1,22,599</p>
           </div>
         </div>
         <div className="h-5 rounded-md" style={{ background: color }} />
         {[1, 2, 3].map((i) => (
           <div key={i} className="flex justify-between border-b border-slate-100 pb-1.5 text-[10px]">
             <span className="font-semibold text-slate-700">Garware safety net {i}</span>
-            <span className="font-bold text-slate-800">₹56,622.30</span>
+            <span className="font-semibold text-slate-800">₹56,622.30</span>
           </div>
         ))}
-        <div className="ml-auto w-1/2 rounded-md px-3 py-2 text-right text-xs font-extrabold text-white" style={{ background: color }}>₹1,22,599.00</div>
+        <div className="ml-auto w-1/2 rounded-md px-3 py-2 text-right text-xs font-semibold text-white" style={{ background: color }}>₹1,22,599.00</div>
       </div>
     </div>
   );
@@ -244,7 +244,7 @@ export default function Settings() {
                           <div className="absolute -top-4 -right-4 h-12 w-12 rounded-full bg-white/15" />
                           {active && <span className="absolute right-1.5 bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-ink"><Check className="h-3 w-3" /></span>}
                         </div>
-                        <p className="text-xs font-bold text-ink">{name}</p>
+                        <p className="text-xs font-semibold text-ink">{name}</p>
                         <p className="text-[11px] text-slate-500">{hint}</p>
                       </button>
                     );
@@ -253,13 +253,13 @@ export default function Settings() {
                 <div className="mt-5 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
                   <input type="color" value={theme} onChange={(e) => set('pdfTheme', e.target.value)} className="h-10 w-14 cursor-pointer rounded-lg border border-slate-200 bg-white p-1" />
                   <div>
-                    <p className="text-sm font-bold text-ink">Custom colour</p>
+                    <p className="text-sm font-semibold text-ink">Custom colour</p>
                     <p className="text-xs text-slate-500">Pick any colour that matches your brand · <span className="font-mono">{theme.toUpperCase()}</span></p>
                   </div>
                 </div>
               </Card>
               <div>
-                <p className="mb-2 text-xs font-bold tracking-wider text-slate-400 uppercase">Preview</p>
+                <p className="mb-2 text-sm font-medium text-slate-900">Preview</p>
                 <ThemePreview color={theme} company={form} />
                 <p className="mt-2 text-xs text-slate-400">Save, then open any invoice to see the full PDF.</p>
               </div>
