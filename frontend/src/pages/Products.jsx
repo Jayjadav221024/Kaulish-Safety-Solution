@@ -8,7 +8,7 @@ import { ProductFormModal } from '../components/forms';
 import { errorMessage, formatMoney } from '../utils/helpers';
 
 export default function Products() {
-  const { company } = useApp();
+  const { company, can } = useApp();
   const [list, setList] = useState(null);
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null);
@@ -47,7 +47,7 @@ export default function Products() {
       <PageHeader
         title="Products & services"
         subtitle="Items you sell — pick them quickly while billing"
-        actions={<Button icon={Plus} onClick={() => setEditing({})}>Add product</Button>}
+        actions={can('products:manage') && <Button icon={Plus} onClick={() => setEditing({})}>Add product</Button>}
       />
 
       <div className="card overflow-hidden">
@@ -94,8 +94,8 @@ export default function Products() {
                     <td className="td"><span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{p.gstRate}%</span></td>
                     <td className="td">
                       <div className="flex justify-end gap-1">
-                        <button title="Edit" onClick={() => setEditing(p)} className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-brand-600"><Pencil className="h-4 w-4" /></button>
-                        <button title="Delete" onClick={() => setDeleting(p)} className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                        {can('products:manage') && (<button title="Edit" onClick={() => setEditing(p)} className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-brand-600"><Pencil className="h-4 w-4" /></button>)}
+                        {can('products:manage') && (<button title="Delete" onClick={() => setDeleting(p)} className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>)}
                       </div>
                     </td>
                   </tr>
@@ -108,7 +108,7 @@ export default function Products() {
             icon={Package}
             title={q ? 'No products match your search' : 'No products yet'}
             description={q ? 'Try another name or code.' : 'Add the nets, accessories and services you sell.'}
-            action={!q && <Button icon={Plus} onClick={() => setEditing({})}>Add product</Button>}
+            action={!q && can('products:manage') && <Button icon={Plus} onClick={() => setEditing({})}>Add product</Button>}
           />
         )}
       </div>

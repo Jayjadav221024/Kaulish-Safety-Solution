@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { User } from '../models/index.js';
+import { hasPermission } from '../utils/permissions.js';
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -22,8 +23,26 @@ export async function requireAuth(req, res, next) {
   }
   const user = await User.findById(payload.id);
   if (!user) throw new HttpError(401, 'Account not found');
+  if (!user.isActive) throw new HttpError(401, 'Your account has been disabled. Contact the administrator.');
   req.user = user;
   next();
+}
+
+/** Allows the request if the user has ANY of the given permissions. */
+export const requirePermission = (...perms) => (req, res, next) => {
+  if (!perms.some((p) => hasPermission(req.user, p))) {
+    throw new HttpError(403, "You don't have access to do this. Ask your administrator.");
+  }
+  next();
+};
+
+export function requireAdmin(req, res, next) {
+  if (req.user?.role !== 'admin') throw new HttpError(403, 'Only administrators can do this');
+  next();
+}
+
+export function assertPermission(user, perm) {
+  if (!hasPermission(user, perm)) throw new HttpError(403, "You don't have access to do this. Ask your administrator.");
 }
 
 export function validateId(req, res, next) {

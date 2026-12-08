@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Building2, Landmark, FileCog, UserCog, Upload, Trash2, Save } from 'lucide-react';
+import { Building2, Landmark, FileCog, Palette, Upload, Trash2, Save, Check } from 'lucide-react';
 import api from '../api/client';
 import { useApp } from '../context/AppContext';
 import { BrandMark } from '../components/Layout';
@@ -11,19 +11,69 @@ const TABS = [
   ['business', 'Business profile', Building2],
   ['bank', 'Bank & UPI', Landmark],
   ['invoice', 'Invoice settings', FileCog],
-  ['account', 'My account', UserCog],
+  ['design', 'PDF design', Palette],
 ];
 
+const THEMES = [
+  ['#166534', 'Forest Green', 'Kualish brand'],
+  ['#0F766E', 'Teal', 'Fresh & calm'],
+  ['#1E3A8A', 'Royal Blue', 'Corporate'],
+  ['#334155', 'Charcoal', 'Minimal'],
+  ['#7F1D1D', 'Maroon', 'Classic'],
+  ['#9A3412', 'Burnt Orange', 'Warm'],
+  ['#5B21B6', 'Purple', 'Premium'],
+  ['#0C4A6E', 'Ocean', 'Deep blue'],
+];
+
+/** Small HTML mock of the PDF header so the user sees the colour before saving. */
+function ThemePreview({ color, company }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+      <div className="relative overflow-hidden px-5 py-4 text-white" style={{ background: color }}>
+        <div className="absolute -top-10 -right-6 h-32 w-32 rounded-full bg-white/10" />
+        <div className="relative flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-xs font-extrabold" style={{ color }}>
+            {company?.logo ? <img src={company.logo} alt="" className="h-8 w-8 object-contain" /> : 'KS'}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-extrabold">{company?.name}</p>
+            <p className="truncate text-[10px] opacity-80">{company?.tagline}</p>
+          </div>
+          <p className="text-base font-extrabold tracking-wide">TAX INVOICE</p>
+        </div>
+      </div>
+      <div className="space-y-3 p-4">
+        <div className="grid grid-cols-4 gap-2">
+          {['Date', 'Due', 'Supply'].map((l) => (
+            <div key={l} className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5">
+              <p className="text-[8px] font-bold text-slate-400 uppercase">{l}</p>
+              <p className="text-[10px] font-bold text-slate-700">08 Dec</p>
+            </div>
+          ))}
+          <div className="rounded-md px-2 py-1.5 text-white" style={{ background: color, filter: 'brightness(0.8)' }}>
+            <p className="text-[8px] font-bold uppercase opacity-80">Due</p>
+            <p className="text-[10px] font-extrabold">₹1,22,599</p>
+          </div>
+        </div>
+        <div className="h-5 rounded-md" style={{ background: color }} />
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="flex justify-between border-b border-slate-100 pb-1.5 text-[10px]">
+            <span className="font-semibold text-slate-700">Garware safety net {i}</span>
+            <span className="font-bold text-slate-800">₹56,622.30</span>
+          </div>
+        ))}
+        <div className="ml-auto w-1/2 rounded-md px-3 py-2 text-right text-xs font-extrabold text-white" style={{ background: color }}>₹1,22,599.00</div>
+      </div>
+    </div>
+  );
+}
+
 export default function Settings() {
-  const { company, setCompany, user, setUser } = useApp();
+  const { company, setCompany } = useApp();
   const [tab, setTab] = useState('business');
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
-
-  const [profile, setProfile] = useState({ name: user?.name || '', email: user?.email || '' });
-  const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
-  const [accBusy, setAccBusy] = useState(null);
 
   useEffect(() => {
     if (company) setForm(structuredClone(company));
@@ -33,6 +83,7 @@ export default function Settings() {
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setIn = (group, k, v) => setForm((f) => ({ ...f, [group]: { ...(f[group] || {}), [k]: v } }));
+  const theme = form.pdfTheme || '#166534';
 
   const save = async () => {
     if (form.gstin && !isValidGstin(form.gstin)) return toast.error('GSTIN looks invalid');
@@ -59,40 +110,11 @@ export default function Settings() {
     reader.readAsDataURL(file);
   };
 
-  const saveProfile = async (e) => {
-    e.preventDefault();
-    setAccBusy('profile');
-    try {
-      const { data } = await api.put('/auth/profile', profile);
-      setUser(data.user);
-      toast.success('Profile updated');
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setAccBusy(null);
-    }
-  };
-
-  const changePassword = async (e) => {
-    e.preventDefault();
-    if (pw.newPassword !== pw.confirm) return toast.error('New passwords do not match');
-    setAccBusy('pw');
-    try {
-      await api.put('/auth/password', pw);
-      toast.success('Password changed');
-      setPw({ currentPassword: '', newPassword: '', confirm: '' });
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setAccBusy(null);
-    }
-  };
-
   const saveBtn = <Button icon={Save} loading={saving} onClick={save}>Save changes</Button>;
 
   return (
     <div>
-      <PageHeader title="Settings" subtitle="Company details printed on every invoice and quotation" actions={tab !== 'account' && saveBtn} />
+      <PageHeader title="Settings" subtitle="Company details printed on every invoice and quotation" actions={saveBtn} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav className="flex gap-1 overflow-x-auto lg:flex-col">
@@ -100,8 +122,8 @@ export default function Settings() {
             <button
               key={key}
               onClick={() => setTab(key)}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap transition ${
-                tab === key ? 'bg-white text-brand-700 shadow-xs ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/70'
+              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap transition ${
+                tab === key ? 'bg-white text-brand-800 shadow-card ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/70'
               }`}
             >
               <Icon className={`h-4 w-4 ${tab === key ? 'text-brand-600' : 'text-slate-400'}`} />
@@ -205,27 +227,46 @@ export default function Settings() {
             </>
           )}
 
-          {tab === 'account' && (
-            <>
-              <Card title="Profile">
-                <form onSubmit={saveProfile} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Input label="Name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
-                  <Input label="Login email" type="email" required value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} />
-                  <div className="sm:col-span-2"><Button type="submit" loading={accBusy === 'profile'}>Update profile</Button></div>
-                </form>
+          {tab === 'design' && (
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+              <Card title="PDF colour theme" actions={<span className="text-xs text-slate-400">Applies to all invoices & quotations</span>}>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {THEMES.map(([hex, name, hint]) => {
+                    const active = theme.toLowerCase() === hex.toLowerCase();
+                    return (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() => set('pdfTheme', hex)}
+                        className={`group rounded-xl border p-2.5 text-left transition ${active ? 'border-brand-500 ring-4 ring-brand-500/10' : 'border-slate-200 hover:border-slate-300'}`}
+                      >
+                        <div className="relative mb-2 h-14 overflow-hidden rounded-lg" style={{ background: hex }}>
+                          <div className="absolute -top-4 -right-4 h-12 w-12 rounded-full bg-white/15" />
+                          {active && <span className="absolute right-1.5 bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-ink"><Check className="h-3 w-3" /></span>}
+                        </div>
+                        <p className="text-xs font-bold text-ink">{name}</p>
+                        <p className="text-[11px] text-slate-500">{hint}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-5 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+                  <input type="color" value={theme} onChange={(e) => set('pdfTheme', e.target.value)} className="h-10 w-14 cursor-pointer rounded-lg border border-slate-200 bg-white p-1" />
+                  <div>
+                    <p className="text-sm font-bold text-ink">Custom colour</p>
+                    <p className="text-xs text-slate-500">Pick any colour that matches your brand · <span className="font-mono">{theme.toUpperCase()}</span></p>
+                  </div>
+                </div>
               </Card>
-              <Card title="Change password">
-                <form onSubmit={changePassword} className="grid max-w-md grid-cols-1 gap-4">
-                  <Input label="Current password" type="password" required value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} />
-                  <Input label="New password" type="password" required minLength={6} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} hint="At least 6 characters" />
-                  <Input label="Confirm new password" type="password" required value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
-                  <div><Button type="submit" loading={accBusy === 'pw'}>Change password</Button></div>
-                </form>
-              </Card>
-            </>
+              <div>
+                <p className="mb-2 text-xs font-bold tracking-wider text-slate-400 uppercase">Preview</p>
+                <ThemePreview color={theme} company={form} />
+                <p className="mt-2 text-xs text-slate-400">Save, then open any invoice to see the full PDF.</p>
+              </div>
+            </div>
           )}
 
-          {tab !== 'account' && <div className="flex justify-end">{saveBtn}</div>}
+          <div className="flex justify-end">{saveBtn}</div>
         </div>
       </div>
     </div>

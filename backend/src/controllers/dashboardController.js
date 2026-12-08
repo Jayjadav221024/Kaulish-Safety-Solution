@@ -1,5 +1,6 @@
 import { Customer, Invoice, Product } from '../models/index.js';
 import { r2 } from '../utils/calc.js';
+import { hasPermission } from '../utils/permissions.js';
 
 export async function getDashboard(req, res) {
   const now = new Date();
@@ -32,7 +33,7 @@ export async function getDashboard(req, res) {
           },
         },
       ]),
-      Invoice.find().select('type number date billTo.name grandTotal amountPaid status dueDate').sort({ createdAt: -1 }).limit(6),
+      Invoice.find({ type: { $in: ['invoice', 'quotation'].filter((t) => hasPermission(req.user, `${t}s:view`)) } }).select('type number date billTo.name grandTotal amountPaid status dueDate').sort({ createdAt: -1 }).limit(6),
       Invoice.aggregate([
         { $match: { type: 'invoice', date: { $gte: fyStart } } },
         { $unwind: '$items' },

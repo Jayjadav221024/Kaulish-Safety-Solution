@@ -20,7 +20,9 @@ Kualish Safety Solution/
 - **Customers and Products**: searchable pickers while billing; GSTIN auto-fills the state
 - **Share on WhatsApp**, download, print, duplicate
 - **Settings**: logo upload, business details, bank and UPI, invoice prefixes, default terms, round-off, HSN summary toggle
-- Login with JWT; works on desktop and mobile
+- **Users & Access (admin panel)**: create logins for your team, choose a role (Administrator, Manager, Billing Staff, Accountant, Viewer) or pick exact permissions per module (view / create / edit / delete), disable or delete users, reset passwords. Every rule is enforced on the server, not just hidden in the UI.
+- **PDF colour themes**: 8 presets plus any custom colour (Settings → PDF design), with a PAID stamp on fully paid invoices
+- Clean modern UI using the Plus Jakarta Sans font (bundled, works offline); works on desktop and mobile
 
 ## Requirements
 
@@ -52,7 +54,10 @@ npm run dev
 - Web app: http://localhost:5173 (Vite picks the next free port, e.g. 5174, if 5173 is busy; check the terminal)
 - API: http://localhost:5000/api
 
-**Default login:** `admin@kualish.com` / `admin123`. Change the password in **Settings → My account** right away.
+**Default login:** `admin@kualish.com` / `admin123`. Change the password in **My account** (top-right menu) right away.
+
+### Adding team members
+Go to **Users & Access → Add user**, enter their name, email and a password, pick a role, and adjust permissions if needed. Share the email and password with them; they can change the password from **My account**.
 
 You can also run each part on its own: `cd backend && npm run dev` and `cd frontend && npm run dev`.
 
@@ -96,5 +101,7 @@ All routes are under `/api` and need `Authorization: Bearer <token>` except logi
 | POST | `/invoices/:id/convert` | Quotation → invoice |
 | POST | `/invoices/:id/duplicate` | Copy |
 | GET | `/dashboard` | Dashboard stats |
+| GET/POST/PUT/DELETE | `/users`, `/users/:id` | User management (admin only) |
+| PUT | `/users/:id/password` | Reset a user's password (admin only) |
 
-The PDF uses the open-source Noto Sans font (bundled in `backend/src/assets/fonts`, SIL Open Font License) so the ₹ symbol prints correctly.
+The app and PDFs use the open-source Plus Jakarta Sans font (bundled in `backend/src/assets/fonts` and `frontend/src/assets/fonts`, SIL Open Font License), which includes the ₹ symbol.

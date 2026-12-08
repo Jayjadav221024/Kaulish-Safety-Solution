@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { Plus, Search, Download, Eye, ReceiptText, FileText, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import api, { downloadPdf } from '../api/client';
 import { Button, EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui';
+import { useApp } from '../context/AppContext';
 import { errorMessage, formatDate, formatMoney } from '../utils/helpers';
 
 const TABS = {
@@ -24,6 +25,8 @@ const TABS = {
 export default function Documents({ type }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { can } = useApp();
+  const canCreate = can(`${type}s:create`);
   const isQuote = type === 'quotation';
   const label = isQuote ? 'Quotation' : 'Invoice';
 
@@ -75,7 +78,7 @@ export default function Documents({ type }) {
       <PageHeader
         title={`${label}s`}
         subtitle={isQuote ? 'Send estimates to customers and convert them to invoices' : 'Create GST invoices and track payments'}
-        actions={<Button icon={Plus} onClick={() => navigate(`/${type}s/new`)}>New {label}</Button>}
+        actions={canCreate && <Button icon={Plus} onClick={() => navigate(`/${type}s/new`)}>New {label}</Button>}
       />
 
       {/* summary strip */}
@@ -200,7 +203,7 @@ export default function Documents({ type }) {
             icon={isQuote ? FileText : ReceiptText}
             title={hasFilters || status ? `No ${label.toLowerCase()}s match` : `No ${label.toLowerCase()}s yet`}
             description={hasFilters || status ? 'Try changing the filters or search.' : `Create your first ${label.toLowerCase()} — it takes less than a minute.`}
-            action={!hasFilters && !status && <Button icon={Plus} onClick={() => navigate(`/${type}s/new`)}>New {label}</Button>}
+            action={canCreate && !hasFilters && !status && <Button icon={Plus} onClick={() => navigate(`/${type}s/new`)}>New {label}</Button>}
           />
         )}
 

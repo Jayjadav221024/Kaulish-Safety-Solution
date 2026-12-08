@@ -42,8 +42,15 @@ export function AppProvider({ children }) {
     setCompany(null);
   };
 
+  /** can('invoices:create') or can('invoices:create', 'invoices:edit') -> true if ANY is allowed */
+  const can = useCallback(
+    (...perms) => user?.role === 'admin' || perms.some((p) => (user?.permissions || []).includes(p)),
+    [user]
+  );
+  const isAdmin = user?.role === 'admin';
+
   return (
-    <AppContext.Provider value={{ user, setUser, company, setCompany, loading, login, logout }}>
+    <AppContext.Provider value={{ user, setUser, company, setCompany, loading, login, logout, can, isAdmin }}>
       {children}
     </AppContext.Provider>
   );

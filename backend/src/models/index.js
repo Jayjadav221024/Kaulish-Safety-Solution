@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { ROLES } from '../utils/permissions.js';
 
 const { Schema, model } = mongoose;
 
@@ -10,7 +11,12 @@ const userSchema = new Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, select: false },
-    role: { type: String, enum: ['admin', 'staff'], default: 'admin' },
+    phone: { type: String, default: '', trim: true },
+    role: { type: String, enum: ROLES, default: 'billing' },
+    permissions: { type: [String], default: [] },
+    isActive: { type: Boolean, default: true },
+    lastLoginAt: { type: Date },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }
 );
@@ -61,6 +67,7 @@ const companySchema = new Schema(
     defaultGstRate: { type: Number, default: 5 },
     roundOff: { type: Boolean, default: true },
     showHsnSummary: { type: Boolean, default: false },
+    pdfTheme: { type: String, default: '#166534' },
     terms: { type: String, default: '' },
     quotationTerms: { type: String, default: '' },
     signatoryName: { type: String, default: '' },
@@ -188,6 +195,8 @@ const invoiceSchema = new Schema(
     terms: { type: String, default: '' },
     convertedFrom: { type: Schema.Types.ObjectId, ref: 'Invoice' },
     convertedTo: { type: Schema.Types.ObjectId, ref: 'Invoice' },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    createdByName: { type: String, default: '' },
   },
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );

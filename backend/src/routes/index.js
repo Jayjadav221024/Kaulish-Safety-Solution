@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { requireAuth, validateId } from '../middleware/index.js';
+import { requireAdmin, requireAuth, requirePermission as can, validateId } from '../middleware/index.js';
 import { Customer, Product } from '../models/index.js';
 import * as auth from '../controllers/authController.js';
 import * as company from '../controllers/companyController.js';
 import * as inv from '../controllers/invoiceController.js';
+import * as users from '../controllers/userController.js';
 import { getDashboard } from '../controllers/dashboardController.js';
 import { crud } from '../controllers/crudFactory.js';
 
@@ -20,33 +21,50 @@ router.get('/auth/me', auth.me);
 router.put('/auth/profile', auth.updateProfile);
 router.put('/auth/password', auth.changePassword);
 
+// everyone can read company details (needed to build invoices); only settings managers can change them
 router.get('/company', company.getCompany);
-router.put('/company', company.updateCompany);
+router.put('/company', can('settings:manage'), company.updateCompany);
 
-router.get('/dashboard', getDashboard);
+router.get('/dashboard', can('dashboard:view'), getDashboard);
+
+/* ---------- users (admin panel) ---------- */
+router.get('/users/meta', requireAdmin, users.meta);
+router.get('/users', requireAdmin, users.listUsers);
+router.post('/users', requireAdmin, users.createUser);
+router.put('/users/:id', requireAdmin, validateId, users.updateUser);
+router.put('/users/:id/password', requireAdmin, validateId, users.resetPassword);
+router.delete('/users/:id', requireAdmin, validateId, users.deleteUser);
+
+/* ---------- customers & products ----------
+   Reading is allowed to anyone who can view the list OR build invoices/quotations (they need the pickers). */
+const BILLERS = ['invoices:create', 'invoices:edit', 'quotations:create', 'quotations:edit'];
 
 const customers = crud(Customer, {
   label: 'Customer',
   searchFields: ['name', 'phone', 'gstin', 'email', 'address.city'],
   allowed: ['name', 'contactPerson', 'phone', 'email', 'gstin', 'address', 'notes'],
 });
-router.get('/customers', customers.list);
-router.post('/customers', customers.create);
-router.get('/customers/:id', validateId, customers.get);
-router.put('/customers/:id', validateId, customers.update);
-router.delete('/customers/:id', validateId, customers.remove);
+const readCustomers = can('customers:view', 'customers:manage', ...BILLERS);
+const manageCustomers = can('customers:manage', ...BILLERS); // billers may add a new customer while billing
+router.get('/customers', readCustomers, customers.list);
+router.post('/customers', manageCustomers, customers.create);
+router.get('/customers/:id', validateId, readCustomers, customers.get);
+router.put('/customers/:id', validateId, manageCustomers, customers.update);
+router.delete('/customers/:id', validateId, can('customers:manage'), customers.remove);
 
 const products = crud(Product, {
   label: 'Product',
   searchFields: ['name', 'hsn', 'itemCode'],
   allowed: ['name', 'description', 'hsn', 'itemCode', 'unit', 'rate', 'gstRate', 'isActive'],
 });
-router.get('/products', products.list);
-router.post('/products', products.create);
-router.get('/products/:id', validateId, products.get);
-router.put('/products/:id', validateId, products.update);
-router.delete('/products/:id', validateId, products.remove);
+const readProducts = can('products:view', 'products:manage', ...BILLERS);
+router.get('/products', readProducts, products.list);
+router.post('/products', can('products:manage'), products.create);
+router.get('/products/:id', validateId, readProducts, products.get);
+router.put('/products/:id', validateId, can('products:manage'), products.update);
+router.delete('/products/:id', validateId, can('products:manage'), products.remove);
 
+/* ---------- invoices & quotations (fine-grained checks inside the controller) ---------- */
 router.get('/invoices', inv.listInvoices);
 router.get('/invoices/next-number', inv.nextNumber);
 router.post('/invoices', inv.createInvoice);

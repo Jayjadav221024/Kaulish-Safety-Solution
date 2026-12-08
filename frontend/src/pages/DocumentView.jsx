@@ -13,7 +13,7 @@ import { errorMessage, formatDate, formatMoney, isOverdue, joinAddress } from '.
 export default function DocumentView({ type }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { company } = useApp();
+  const { company, can } = useApp();
   const isQuote = type === 'quotation';
   const label = isQuote ? 'Quotation' : 'Invoice';
 
@@ -128,22 +128,22 @@ export default function DocumentView({ type }) {
               <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{doc.number}</h1>
               <StatusBadge doc={doc} />
             </div>
-            <p className="text-sm text-slate-500">{label} for {doc.billTo?.name} · {formatDate(doc.date)}</p>
+            <p className="text-sm text-slate-500">{label} for {doc.billTo?.name} · {formatDate(doc.date)}{doc.createdByName && ` · created by ${doc.createdByName}`}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 sm:pl-14">
-          {!isQuote && doc.balance > 0 && (
+          {!isQuote && doc.balance > 0 && can('payments:record') && (
             <Button icon={IndianRupee} onClick={() => setPayOpen(true)}>Record payment</Button>
           )}
-          {isQuote && !doc.convertedTo && (
+          {isQuote && !doc.convertedTo && can('invoices:create') && (
             <Button icon={ArrowRightLeft} loading={busy === 'convert'} onClick={onConvert}>Convert to invoice</Button>
           )}
           <Button variant="secondary" icon={Download} loading={busy === 'download'} onClick={() => run('download', () => downloadPdf(doc))}>Download</Button>
           <Button variant="secondary" icon={Printer} onClick={() => run('print', () => openPdf(id))}>Print</Button>
           <Button variant="secondary" icon={MessageCircle} onClick={shareWhatsApp}>WhatsApp</Button>
-          <Button variant="secondary" icon={Pencil} onClick={() => navigate(`/${type}s/${id}/edit`)}>Edit</Button>
-          <Button variant="secondary" size="icon" title="Duplicate" loading={busy === 'duplicate'} onClick={onDuplicate} icon={Copy} />
-          <Button variant="danger-ghost" size="icon" title="Delete" onClick={() => setConfirm('delete')} icon={Trash2} />
+          {can(`${type}s:edit`) && <Button variant="secondary" icon={Pencil} onClick={() => navigate(`/${type}s/${id}/edit`)}>Edit</Button>}
+          {can(`${type}s:create`) && <Button variant="secondary" size="icon" title="Duplicate" loading={busy === 'duplicate'} onClick={onDuplicate} icon={Copy} />}
+          {can(`${type}s:delete`) && <Button variant="danger-ghost" size="icon" title="Delete" onClick={() => setConfirm('delete')} icon={Trash2} />}
         </div>
       </div>
 
@@ -215,7 +215,7 @@ export default function DocumentView({ type }) {
           {!isQuote && (
             <Card
               title="Payments"
-              actions={doc.balance > 0 && <Button variant="soft" size="sm" onClick={() => setPayOpen(true)}>Add</Button>}
+              actions={doc.balance > 0 && can('payments:record') && <Button variant="soft" size="sm" onClick={() => setPayOpen(true)}>Add</Button>}
             >
               {doc.payments?.length ? (
                 <ul className="space-y-3">
@@ -226,9 +226,9 @@ export default function DocumentView({ type }) {
                         <p className="text-xs text-slate-500">{formatDate(p.date)} · {p.mode}{p.reference && ` · ${p.reference}`}</p>
                         {p.note && <p className="mt-1 text-xs text-slate-400">{p.note}</p>}
                       </div>
-                      <button title="Remove payment" onClick={() => setConfirm({ paymentId: p._id })} className="rounded p-1 text-slate-300 opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-600">
+                      {can('payments:delete') && <button title="Remove payment" onClick={() => setConfirm({ paymentId: p._id })} className="rounded p-1 text-slate-300 opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-600">
                         <X className="h-4 w-4" />
-                      </button>
+                      </button>}
                     </li>
                   ))}
                 </ul>

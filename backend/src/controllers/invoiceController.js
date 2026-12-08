@@ -1,5 +1,5 @@
 import { Company, Customer, Invoice } from '../models/index.js';
-import { HttpError } from '../middleware/index.js';
+import { HttpError, assertPermission } from '../middleware/index.js';
 import { computeTotals, r2 } from '../utils/calc.js';
 import { peekNextNumber, reserveNextNumber } from '../utils/numbering.js';
 import { buildInvoicePdf } from '../pdf/invoicePdf.js';
@@ -105,6 +105,7 @@ export async function listInvoices(req, res) {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
   if (!TYPES.includes(type)) throw new HttpError(400, 'Invalid type');
+  assertPermission(req.user, `${type}s:view`);
 
   const filter = { type };
   if (customer) filter.customer = customer;
@@ -174,6 +175,7 @@ export async function listInvoices(req, res) {
 
 export async function nextNumber(req, res) {
   const type = TYPES.includes(req.query.type) ? req.query.type : 'invoice';
+  assertPermission(req.user, `${type}s:create`);
   const company = await Company.findOne();
   res.json({ number: await peekNextNumber(type, req.query.date || new Date(), company) });
 }
@@ -183,16 +185,18 @@ export async function getInvoice(req, res) {
     .populate('convertedTo', 'number type')
     .populate('convertedFrom', 'number type');
   if (!doc) throw new HttpError(404, 'Document not found');
+  assertPermission(req.user, `${doc.type}s:view`);
   res.json(doc);
 }
 
 export async function createInvoice(req, res) {
   const type = TYPES.includes(req.body?.type) ? req.body.type : 'invoice';
+  assertPermission(req.user, `${type}s:create`);
   const company = await Company.findOne();
   const data = await buildDocument(req.body || {}, company, type);
   const number = await reserveNextNumber(type, data.date, company);
 
-  const doc = new Invoice({ ...data, type, number, amountPaid: 0 });
+  const doc = new Invoice({ ...data, type, number, amountPaid: 0, createdBy: req.user._id, createdByName: req.user.name });
   doc.status = paymentStatus(doc);
   await doc.save();
   res.status(201).json(doc);
@@ -201,6 +205,7 @@ export async function createInvoice(req, res) {
 export async function updateInvoice(req, res) {
   const doc = await Invoice.findById(req.params.id);
   if (!doc) throw new HttpError(404, 'Document not found');
+  assertPermission(req.user, `${doc.type}s:edit`);
   const company = await Company.findOne();
   const data = await buildDocument(req.body || {}, company, doc.type);
   doc.set(data);
@@ -212,6 +217,7 @@ export async function updateInvoice(req, res) {
 export async function deleteInvoice(req, res) {
   const doc = await Invoice.findById(req.params.id);
   if (!doc) throw new HttpError(404, 'Document not found');
+  assertPermission(req.user, `${doc.type}s:delete`);
   // unlink conversions
   if (doc.convertedFrom) {
     await Invoice.updateOne({ _id: doc.convertedFrom }, { $unset: { convertedTo: 1 }, $set: { status: 'open' } });
@@ -224,6 +230,7 @@ export async function deleteInvoice(req, res) {
 export async function addPayment(req, res) {
   const doc = await Invoice.findById(req.params.id);
   if (!doc) throw new HttpError(404, 'Invoice not found');
+  assertPermission(req.user, 'payments:record');
   if (doc.type !== 'invoice') throw new HttpError(400, 'Payments can only be recorded on invoices');
 
   const amount = r2(req.body?.amount);
@@ -247,6 +254,7 @@ export async function addPayment(req, res) {
 export async function deletePayment(req, res) {
   const doc = await Invoice.findById(req.params.id);
   if (!doc) throw new HttpError(404, 'Invoice not found');
+  assertPermission(req.user, 'payments:delete');
   const payment = doc.payments.id(req.params.paymentId);
   if (!payment) throw new HttpError(404, 'Payment not found');
   payment.deleteOne();
@@ -259,6 +267,7 @@ export async function deletePayment(req, res) {
 export async function convertToInvoice(req, res) {
   const quote = await Invoice.findById(req.params.id);
   if (!quote) throw new HttpError(404, 'Quotation not found');
+  assertPermission(req.user, 'invoices:create');
   if (quote.type !== 'quotation') throw new HttpError(400, 'Only quotations can be converted');
   if (quote.convertedTo) throw new HttpError(400, 'This quotation is already converted to an invoice');
 
@@ -281,6 +290,8 @@ export async function convertToInvoice(req, res) {
     terms: company?.terms || src.terms,
     convertedFrom: quote._id,
     convertedTo: undefined,
+    createdBy: req.user._id,
+    createdByName: req.user.name,
   });
   invoice.status = paymentStatus(invoice);
   await invoice.save();
@@ -294,6 +305,7 @@ export async function convertToInvoice(req, res) {
 export async function duplicateInvoice(req, res) {
   const src = await Invoice.findById(req.params.id);
   if (!src) throw new HttpError(404, 'Document not found');
+  assertPermission(req.user, `${src.type}s:create`);
   const company = await Company.findOne();
   const date = new Date();
   const number = await reserveNextNumber(src.type, date, company);
@@ -312,6 +324,8 @@ export async function duplicateInvoice(req, res) {
     amountPaid: 0,
     convertedFrom: undefined,
     convertedTo: undefined,
+    createdBy: req.user._id,
+    createdByName: req.user.name,
   });
   copy.status = paymentStatus(copy);
   await copy.save();
@@ -321,6 +335,7 @@ export async function duplicateInvoice(req, res) {
 export async function invoicePdf(req, res) {
   const doc = await Invoice.findById(req.params.id);
   if (!doc) throw new HttpError(404, 'Document not found');
+  assertPermission(req.user, `${doc.type}s:view`);
   const company = await Company.findOne();
   const buffer = await buildInvoicePdf(doc, company);
 

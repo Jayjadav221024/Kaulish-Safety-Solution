@@ -21,7 +21,7 @@ const GRID = 'lg:grid-cols-[minmax(0,4fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax
 export default function DocumentForm({ type }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { company } = useApp();
+  const { company, can } = useApp();
   const isQuote = type === 'quotation';
   const label = isQuote ? 'Quotation' : 'Invoice';
   const defaultGst = company?.defaultGstRate ?? 5;
@@ -273,7 +273,7 @@ export default function DocumentForm({ type }) {
                           <span className="shrink-0 text-xs font-semibold text-slate-700">{formatMoney(p.rate)}/{p.unit}</span>
                         </div>
                       )}
-                      footer={(close) => (
+                      footer={!can('products:manage') ? undefined : (close) => (
                         <button type="button" onClick={() => { close(); setProductModal({ rowKey: it.key, name: it.name }); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50">
                           <PackagePlus className="h-4 w-4" /> Save as new product{it.name && ` "${it.name}"`}
                         </button>

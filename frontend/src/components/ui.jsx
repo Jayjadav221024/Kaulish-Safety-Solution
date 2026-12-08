@@ -6,26 +6,26 @@ const cx = (...c) => c.filter(Boolean).join(' ');
 
 /* ---------------- Button ---------------- */
 const VARIANTS = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-900/10',
-  secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-xs',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800 shadow-sm shadow-brand-900/20 ring-1 ring-inset ring-white/10',
+  secondary: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-[0_1px_2px_rgb(16_24_20/0.05)]',
   ghost: 'text-slate-600 hover:bg-slate-100',
   danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
   'danger-ghost': 'text-red-600 hover:bg-red-50',
-  soft: 'bg-brand-50 text-brand-700 hover:bg-brand-100',
+  soft: 'bg-brand-50 text-brand-800 hover:bg-brand-100',
 };
 const SIZES = {
-  sm: 'h-8 px-3 text-xs gap-1.5',
-  md: 'h-10 px-4 text-sm gap-2',
-  lg: 'h-11 px-5 text-sm gap-2',
-  icon: 'h-9 w-9 justify-center',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
+  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
+  lg: 'h-12 px-5 text-[15px] gap-2 rounded-xl',
+  icon: 'h-10 w-10 justify-center rounded-xl',
 };
 
 export function Button({ variant = 'primary', size = 'md', loading, icon: Icon, children, className, ...props }) {
   return (
     <button
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-lg font-medium whitespace-nowrap transition',
-        'focus-visible:ring-4 focus-visible:ring-brand-100 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition active:scale-[0.98]',
+        'focus-visible:ring-4 focus-visible:ring-brand-500/20 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],
         SIZES[size],
         className
@@ -94,7 +94,7 @@ export function Toggle({ checked, onChange, label, description }) {
         onClick={() => onChange(!checked)}
         className={cx(
           'relative mt-0.5 inline-flex h-5 w-9 shrink-0 rounded-full transition',
-          checked ? 'bg-brand-600' : 'bg-slate-300'
+          checked ? 'bg-brand-600' : 'bg-slate-200'
         )}
       >
         <span
@@ -105,7 +105,7 @@ export function Toggle({ checked, onChange, label, description }) {
         />
       </button>
       <span>
-        <span className="block text-sm font-medium text-slate-700">{label}</span>
+        <span className="block text-sm font-semibold text-slate-700">{label}</span>
         {description && <span className="block text-xs text-slate-500">{description}</span>}
       </span>
     </label>
@@ -119,8 +119,8 @@ export function PageHeader({ title, subtitle, actions, back }) {
       <div className="flex items-center gap-3">
         {back}
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -132,8 +132,8 @@ export function Card({ title, actions, children, className, bodyClassName }) {
   return (
     <div className={cx('card', className)}>
       {(title || actions) && (
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-          <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <h3 className="text-[15px] font-bold text-ink">{title}</h3>
           {actions}
         </div>
       )}
@@ -157,10 +157,10 @@ export function PageLoader() {
 export function EmptyState({ icon: Icon = Inbox, title, description, action }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-brand-100 text-brand-700 ring-8 ring-brand-50/50">
         <Icon className="h-7 w-7" />
       </div>
-      <h3 className="text-base font-semibold text-slate-800">{title}</h3>
+      <h3 className="text-base font-bold text-ink">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -181,7 +181,7 @@ const BADGE_LABEL = { paid: 'Paid', partial: 'Partially Paid', unpaid: 'Unpaid',
 export function StatusBadge({ doc }) {
   const status = isOverdue(doc) ? 'overdue' : doc.status;
   return (
-    <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset', BADGE[status])}>
+    <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ring-1 ring-inset', BADGE[status])}>
       <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
       {BADGE_LABEL[status] || status}
     </span>
@@ -205,11 +205,11 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
   const widths = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' };
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div className={cx('relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl', widths[size])}>
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+      <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={onClose} />
+      <div className={cx('relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl', widths[size])}>
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+            <h2 className="text-lg font-extrabold text-ink">{title}</h2>
             {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
@@ -217,7 +217,7 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
           </button>
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-3.5 sm:rounded-b-2xl">{footer}</div>}
+        {footer && <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:rounded-b-3xl">{footer}</div>}
       </div>
     </div>
   );
@@ -317,14 +317,14 @@ export function Combobox({
         onKeyDown={onKeyDown}
       />
       {open && (filtered.length > 0 || footer) && (
-        <div className="absolute z-30 mt-1 max-h-72 w-full min-w-[280px] overflow-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+        <div className="absolute z-30 mt-1.5 max-h-72 w-full min-w-[280px] overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-pop">
           {filtered.map((o, i) => (
             <button
               type="button"
               key={o._id || i}
               onMouseEnter={() => setActive(i)}
               onClick={() => choose(o)}
-              className={cx('block w-full px-3 py-2 text-left text-sm', i === active ? 'bg-brand-50' : 'hover:bg-slate-50')}
+              className={cx('block w-full rounded-lg px-3 py-2 text-left text-sm', i === active ? 'bg-brand-50' : 'hover:bg-slate-50')}
             >
               {renderOption ? renderOption(o) : getLabel(o)}
             </button>

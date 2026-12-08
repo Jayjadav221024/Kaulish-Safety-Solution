@@ -9,13 +9,16 @@ export async function getCompany(req, res) {
 const EDITABLE = [
   'name', 'tagline', 'address', 'gstin', 'pan', 'phone', 'altPhone', 'email', 'website', 'logo',
   'bank', 'upiId', 'invoicePrefix', 'quotationPrefix', 'defaultDueDays', 'quotationValidityDays',
-  'defaultGstRate', 'roundOff', 'showHsnSummary', 'terms', 'quotationTerms', 'signatoryName',
+  'defaultGstRate', 'roundOff', 'showHsnSummary', 'pdfTheme', 'terms', 'quotationTerms', 'signatoryName',
 ];
 
 export async function updateCompany(req, res) {
   const body = req.body || {};
   if (body.logo && !/^data:image\/(png|jpe?g);base64,/.test(body.logo)) {
     throw new HttpError(400, 'Logo must be a PNG or JPG image');
+  }
+  if (body.pdfTheme && !/^#[0-9a-fA-F]{6}$/.test(body.pdfTheme)) {
+    throw new HttpError(400, 'Theme colour must be a hex value like #166534');
   }
   const company = (await Company.findOne()) || new Company({ name: body.name || 'My Company' });
   for (const key of EDITABLE) {

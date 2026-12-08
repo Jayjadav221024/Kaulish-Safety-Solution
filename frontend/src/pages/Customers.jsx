@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Plus, Search, Pencil, Trash2, Users, ReceiptText, Phone, MapPin } from 'lucide-react';
 import api from '../api/client';
+import { useApp } from '../context/AppContext';
 import { Button, ConfirmDialog, EmptyState, PageHeader, PageLoader } from '../components/ui';
 import { CustomerFormModal } from '../components/forms';
 import { errorMessage } from '../utils/helpers';
 
 export default function Customers() {
   const navigate = useNavigate();
+  const { can } = useApp();
   const [list, setList] = useState(null);
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null); // null | {} | customer
@@ -48,7 +50,7 @@ export default function Customers() {
       <PageHeader
         title="Customers"
         subtitle={`${list.length} customer${list.length === 1 ? '' : 's'} saved`}
-        actions={<Button icon={Plus} onClick={() => setEditing({})}>Add customer</Button>}
+        actions={can('customers:manage') && <Button icon={Plus} onClick={() => setEditing({})}>Add customer</Button>}
       />
 
       <div className="card overflow-hidden">
@@ -97,11 +99,11 @@ export default function Customers() {
                     <td className="td font-mono text-xs">{c.gstin || <span className="font-sans text-slate-300">—</span>}</td>
                     <td className="td">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" icon={ReceiptText} title="Invoices" onClick={() => navigate('/invoices', { state: { q: c.name } })}>
+                        {can('invoices:view') && <Button variant="ghost" size="sm" icon={ReceiptText} title="Invoices" onClick={() => navigate('/invoices', { state: { q: c.name } })}>
                           <span className="hidden xl:inline">Bills</span>
-                        </Button>
-                        <button title="Edit" onClick={() => setEditing(c)} className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-brand-600"><Pencil className="h-4 w-4" /></button>
-                        <button title="Delete" onClick={() => setDeleting(c)} className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                        </Button>}
+                        {can('customers:manage') && (<button title="Edit" onClick={() => setEditing(c)} className="rounded-lg p-2 text-slate-500 hover:bg-white hover:text-brand-600"><Pencil className="h-4 w-4" /></button>)}
+                        {can('customers:manage') && (<button title="Delete" onClick={() => setDeleting(c)} className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>)}
                       </div>
                     </td>
                   </tr>
@@ -114,7 +116,7 @@ export default function Customers() {
             icon={Users}
             title={q ? 'No customers match your search' : 'No customers yet'}
             description={q ? 'Try a different name or phone number.' : 'Add the people and businesses you bill.'}
-            action={!q && <Button icon={Plus} onClick={() => setEditing({})}>Add customer</Button>}
+            action={!q && can('customers:manage') && <Button icon={Plus} onClick={() => setEditing({})}>Add customer</Button>}
           />
         )}
       </div>
