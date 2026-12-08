@@ -2,7 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ReceiptText, FileText, Users, Package, Settings, LogOut, Menu, X, Plus, ShieldCheck,
-  ChevronDown, UserRound, ChevronRight,
+  ChevronDown, UserRound, ChevronRight, MoreHorizontal,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { roleOf } from '../utils/permissions';
@@ -115,9 +115,18 @@ export default function Layout() {
     can('quotations:create') && { to: '/quotations/new', label: 'Quotation', hint: 'Send an estimate', icon: FileText },
   ].filter(Boolean);
 
+  // bottom tab bar on phones (hidden on create/edit screens, which have their own action bar)
+  const tabs = [
+    { to: '/', label: 'Home', icon: LayoutDashboard, end: true, perm: 'dashboard:view' },
+    { to: '/invoices', label: 'Invoices', icon: ReceiptText, perm: 'invoices:view' },
+    { to: '/quotations', label: 'Quotes', icon: FileText, perm: 'quotations:view' },
+    { to: '/customers', label: 'Customers', icon: Users, perm: 'customers:view' },
+  ].filter((t) => can(t.perm));
+  const showTabs = !/\/(new|edit)$/.test(location.pathname);
+
   const sidebar = (
     <div className="flex h-full flex-col border-r border-slate-200 bg-white">
-      <Link to="/" className="flex h-16 items-center gap-3 border-b border-slate-100 px-5">
+      <Link to="/" className="flex h-16 items-center gap-3 border-b border-slate-100 pr-12 pl-5 lg:pr-5">
         <BrandMark company={company} />
         <div className="min-w-0">
           <p className="truncate text-[13px] font-semibold text-ink">{company?.name || 'KUALISH'}</p>
@@ -179,7 +188,7 @@ export default function Layout() {
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="animate-fade-in absolute inset-0 bg-slate-900/30" onClick={() => setOpen(false)} />
           <aside className="animate-slide-in-left absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl will-change-transform">
-            <button onClick={() => setOpen(false)} className="absolute top-6 right-3 z-10 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+            <button onClick={() => setOpen(false)} className="absolute top-4 right-3 z-10 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
               <X className="h-5 w-5" />
             </button>
             {sidebar}
@@ -190,7 +199,7 @@ export default function Layout() {
       <div className="lg:pl-64">
         {/* top bar */}
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 [transform:translateZ(0)]">
-          <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
             <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden">
               <Menu className="h-5 w-5" />
             </button>
@@ -265,7 +274,7 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className={`mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 ${showTabs ? 'pb-24 lg:pb-8' : ''}`}>
           {/* keyed by path so each page fades in; Suspense keeps the shell visible while a page chunk loads */}
           <div key={location.pathname} className="animate-page-in">
             <ErrorBoundary key={location.pathname}>
@@ -276,6 +285,37 @@ export default function Layout() {
           </div>
         </main>
       </div>
+
+      {/* mobile bottom navigation */}
+      {showTabs && (
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-md">
+            {tabs.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-medium transition-colors ${isActive ? 'text-brand-700' : 'text-slate-500'}`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-brand-50' : ''}`}>
+                      <Icon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.75} />
+                    </span>
+                    {label}
+                  </>
+                )}
+              </NavLink>
+            ))}
+            <button onClick={() => setOpen(true)} className="flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-medium text-slate-500">
+              <span className="flex h-7 w-12 items-center justify-center"><MoreHorizontal className="h-5 w-5" strokeWidth={1.75} /></span>
+              More
+            </button>
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

@@ -52,14 +52,35 @@ export default function Products() {
 
       <div className="card overflow-hidden">
         <div className="border-b border-slate-100 p-4">
-          <div className="relative max-w-sm">
+          <div className="relative sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input className="input pl-9" placeholder="Search name, HSN, item code…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
 
         {filtered.length ? (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {filtered.map((p) => (
+              <li key={p._id} className="flex items-start gap-3 px-4 py-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                  <Package className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm leading-snug font-medium text-slate-900">{p.name}</p>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">{[p.itemCode, p.hsn && `HSN ${p.hsn}`, `GST ${p.gstRate}%`].filter(Boolean).join(' · ')}</p>
+                  <p className="mt-1 text-sm"><span className="font-semibold text-slate-900">{formatMoney(p.rate)}</span><span className="text-xs text-slate-400"> / {p.unit}</span></p>
+                </div>
+                {can('products:manage') && (
+                  <div className="flex shrink-0">
+                    <button title="Edit" onClick={() => setEditing(p)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600"><Pencil className="h-4 w-4" /></button>
+                    <button title="Delete" onClick={() => setDeleting(p)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="bg-slate-50/70">
                 <tr>
@@ -103,6 +124,7 @@ export default function Products() {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <EmptyState
             icon={Package}

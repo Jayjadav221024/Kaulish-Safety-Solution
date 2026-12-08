@@ -96,3 +96,8 @@
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* Phones: 16px inputs stop iOS Safari from zooming into a field on focus */
+@media (max-width: 639px) {
+  input.input, select.input, textarea.input { font-size: 16px; }
+}

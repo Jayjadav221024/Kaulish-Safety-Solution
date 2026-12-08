@@ -25,7 +25,7 @@ const FONT = HAS_FONTS
 const RS = HAS_FONTS ? '₹' : 'Rs.';
 
 /* ------------------------------------------------------------------ */
-/* Palette: white page, ink text, one quiet accent from the theme      */
+/* Palette: white page, ink text, accents derived from the theme       */
 /* ------------------------------------------------------------------ */
 const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const rgbToHex = (rgb) => '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -35,7 +35,11 @@ function palette(theme) {
   const accent = /^#[0-9a-fA-F]{6}$/.test(theme || '') ? theme : '#166534';
   return {
     accent,
-    accentSoft: mix(accent, '#FFFFFF', 0.92),
+    deep: mix(accent, '#000000', 0.25),
+    tint: mix(accent, '#FFFFFF', 0.9), // meta band, subtotal
+    wash: mix(accent, '#FFFFFF', 0.955), // zebra rows
+    edge: mix(accent, '#FFFFFF', 0.75), // borders on tinted areas
+    onAccent: mix(accent, '#FFFFFF', 0.78), // secondary text on accent fills
     ink: '#0F172A',
     text: '#1E293B',
     muted: '#64748B',
@@ -57,6 +61,8 @@ const fmtDate = (d) =>
   d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '-';
 const joinAddress = (a = {}) =>
   [a.line1, a.line2, [a.city, a.state].filter(Boolean).join(', '), a.pincode].filter(Boolean).join(', ');
+const initials = (name = '') =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'CO';
 
 /* ================================================================== */
 export async function buildInvoicePdf(inv, company) {
@@ -69,7 +75,7 @@ export async function buildInvoicePdf(inv, company) {
 
   const doc = new PDFDocument({
     size: 'A4',
-    margins: { top: 40, bottom: 0, left: 44, right: 44 },
+    margins: { top: 40, bottom: 0, left: 40, right: 40 },
     bufferPages: true,
     info: { Title: `${docTitle} ${inv.number}`, Author: co.name || '', Creator: 'Kualish Billing' },
   });
@@ -83,9 +89,10 @@ export async function buildInvoicePdf(inv, company) {
   });
 
   const PW = doc.page.width;
-  const M = 44;
+  const PH = doc.page.height;
+  const M = 40;
   const W = PW - M * 2;
-  const PAGE_BOTTOM = doc.page.height - 50; // footer rule sits at height - 44
+  const PAGE_BOTTOM = PH - 54; // footer starts below this
 
   /* ---------------- drawing helpers ---------------- */
   const text = (str, x, y, o = {}) => {
@@ -94,7 +101,7 @@ export async function buildInvoicePdf(inv, company) {
   };
   const height = (str, width, size = 9, font = 'r', extra = {}) =>
     doc.font(FONT[font]).fontSize(size).heightOfString(String(str ?? ''), { width, ...extra });
-  const widthOf = (str, size = 9, font = 'r') => doc.font(FONT[font]).fontSize(size).widthOfString(String(str ?? ''));
+  const widthOf = (str, size = 9, font = 'r', extra = {}) => doc.font(FONT[font]).fontSize(size).widthOfString(String(str ?? ''), extra);
   const fit = (str, maxW, size, font = 'r') => {
     let t = String(str ?? '');
     if (widthOf(t, size, font) <= maxW) return t;
@@ -103,150 +110,184 @@ export async function buildInvoicePdf(inv, company) {
   };
   const hline = (x1, x2, y, color = C.rule, w = 0.6) =>
     doc.moveTo(x1, y).lineTo(x2, y).lineWidth(w).strokeColor(color).stroke();
-  /** small, quiet section label */
+  const box = (x, y, w, h, { r = 7, fill, stroke, lw = 0.7 } = {}) => {
+    doc.roundedRect(x, y, w, h, r);
+    if (fill && stroke) doc.lineWidth(lw).fillAndStroke(fill, stroke);
+    else if (fill) doc.fill(fill);
+    else doc.lineWidth(lw).strokeColor(stroke || C.rule).stroke();
+  };
+  /** small caps section label */
   const label = (str, x, y, o = {}) =>
-    text(str.toUpperCase(), x, y, { size: 6.6, font: 's', color: C.faint, characterSpacing: 1.1, lineBreak: false, ...o });
+    text(str.toUpperCase(), x, y, { size: 6.4, font: 'm', color: C.muted, characterSpacing: 1, lineBreak: false, ...o });
+  /** label with a short accent tick in front */
+  const tagLabel = (str, x, y) => {
+    doc.roundedRect(x, y + 0.5, 2.2, 7, 1).fill(C.accent);
+    label(str, x + 7, y, { color: C.accent });
+  };
+  const pageChrome = () => {
+    doc.rect(0, 0, PW, 5).fill(C.accent);
+  };
 
   let y = 0;
   const newPage = () => {
     doc.addPage();
-    y = 40;
-    text(co.name || '', M, y, { size: 8, font: 'm', color: C.ink, lineBreak: false });
-    text(`${docTitle} ${inv.number} · continued`, M, y, { size: 8, color: C.muted, width: W, align: 'right', lineBreak: false });
-    y += 26;
+    pageChrome();
+    y = 30;
+    text(co.name || '', M, y, { size: 8.5, font: 'b', color: C.ink, lineBreak: false });
+    text(`${docTitle} ${inv.number}  ·  continued`, M, y, { size: 8, color: C.muted, width: W, align: 'right', lineBreak: false });
+    y += 24;
   };
   const ensureSpace = (h) => {
     if (y + h > PAGE_BOTTOM) newPage();
   };
 
-  /* ================================================================ */
-  /* 1. Header: company (left) · document title + meta (right)         */
-  /* ================================================================ */
-  y = 40;
-  const rightW = 190;
-  const rightX = M + W - rightW;
-  let leftX = M;
+  pageChrome();
 
-  // logo, if uploaded — no tile, no frame
+  /* ================================================================ */
+  /* 1. Header: brand (left) · title (right)                           */
+  /* ================================================================ */
+  y = 32;
+  const rightW = 172;
+  const rightX = M + W - rightW;
+  const LOGO = 50;
+  let drewLogo = false;
   if (co.logo) {
     try {
-      doc.image(Buffer.from(co.logo.split(',')[1], 'base64'), M, y, { fit: [46, 46], align: 'left', valign: 'top' });
-      leftX = M + 58;
+      doc.image(Buffer.from(co.logo.split(',')[1], 'base64'), M, y, { fit: [LOGO, LOGO], align: 'center', valign: 'center' });
+      drewLogo = true;
     } catch {
-      leftX = M;
+      /* fall through to monogram */
     }
   }
-  const leftW = rightX - leftX - 20;
-
-  let ty = y - 2;
-  text(co.name || '', leftX, ty, { size: 14, font: 'b', color: C.ink, width: leftW });
-  ty += height(co.name || '', leftW, 14, 'b') + 1;
-  if (co.tagline) {
-    text(co.tagline, leftX, ty, { size: 7.8, color: C.muted, width: leftW });
-    ty += 12;
+  if (!drewLogo) {
+    box(M, y, LOGO, LOGO, { r: 10, fill: C.accent });
+    text(initials(co.name), M, y + 16.5, { size: 15, font: 'b', color: '#FFFFFF', width: LOGO, align: 'center', lineBreak: false });
   }
-  ty += 6;
+  const leftX = M + LOGO + 14;
+  const leftW = rightX - leftX - 16;
+
+  let ty = y - 1;
+  text(co.name || '', leftX, ty, { size: 15, font: 'b', color: C.ink, width: leftW });
+  ty += height(co.name || '', leftW, 15, 'b') + 1;
+  if (co.tagline) {
+    text(co.tagline, leftX, ty, { size: 7.8, font: 's', color: C.accent, width: leftW, characterSpacing: 0.3 });
+    ty += 13;
+  }
+  ty += 4;
   const phones = [co.phone, co.altPhone].filter(Boolean).join(' / ');
   const contact = [
     joinAddress(co.address),
-    [phones, co.email].filter(Boolean).join('  ·  '),
-    [co.gstin && `GSTIN ${co.gstin}`, co.pan && `PAN ${co.pan}`].filter(Boolean).join('  ·  '),
+    [phones && `Ph: ${phones}`, co.email].filter(Boolean).join('   ·   '),
+    [co.gstin && `GSTIN: ${co.gstin}`, co.pan && `PAN: ${co.pan}`].filter(Boolean).join('   ·   '),
   ].filter(Boolean);
   for (const l of contact) {
-    text(l, leftX, ty, { size: 7.6, color: C.muted, width: leftW, lineGap: 1 });
-    ty += height(l, leftW, 7.6, 'r', { lineGap: 1 }) + 2;
+    text(l, leftX, ty, { size: 7.4, color: C.muted, width: leftW, lineGap: 1 });
+    ty += height(l, leftW, 7.4, 'r', { lineGap: 1 }) + 2.5;
   }
 
-  // title + meta
+  // title block
   let ry = y - 2;
-  text(docTitle, rightX, ry, { size: 18, font: 'm', color: C.ink, width: rightW, align: 'right', lineBreak: false });
-  ry += 24;
-  text(isQuote ? 'Estimate for your approval' : 'Original for recipient', rightX, ry, { size: 7.4, color: C.faint, width: rightW, align: 'right', lineBreak: false });
-  ry += 18;
+  text(docTitle.toUpperCase(), rightX, ry, { size: 21, font: 'b', color: C.accent, width: rightW, align: 'right', characterSpacing: 1, lineBreak: false });
+  ry += 27;
+  text(isQuote ? 'ESTIMATE FOR YOUR APPROVAL' : 'ORIGINAL FOR RECIPIENT', rightX, ry, { size: 6.4, font: 's', color: C.faint, width: rightW, align: 'right', characterSpacing: 1.2, lineBreak: false });
+  ry += 14;
+  const numStr = `No. ${inv.number}`;
+  const pillW = widthOf(numStr, 8.6, 'b') + 22;
+  box(rightX + rightW - pillW, ry, pillW, 20, { r: 10, fill: C.tint });
+  text(numStr, rightX + rightW - pillW, ry + 5.6, { size: 8.6, font: 'b', color: C.deep, width: pillW, align: 'center', lineBreak: false });
+  ry += 20;
+
+  y = Math.max(ty, ry, y + LOGO) + 14;
+
+  /* ================================================================ */
+  /* 2. Details band + amount card                                     */
+  /* ================================================================ */
+  const BAND_H = 44;
+  const cardW = 158;
+  const bandW = W - cardW - 10;
   const posStr = inv.placeOfSupply?.state ? `${inv.placeOfSupply.state}${inv.placeOfSupply.code ? ` (${inv.placeOfSupply.code})` : ''}` : '-';
   const meta = [
-    [isQuote ? 'Quotation no.' : 'Invoice no.', inv.number],
-    [isQuote ? 'Date' : 'Invoice date', fmtDate(inv.date)],
+    [isQuote ? 'Quotation date' : 'Invoice date', fmtDate(inv.date)],
     [isQuote ? 'Valid till' : 'Due date', fmtDate(inv.dueDate)],
     ['Place of supply', posStr],
   ];
-  for (const [k, v] of meta) {
-    text(k, rightX, ry, { size: 7.8, color: C.muted, lineBreak: false });
-    text(fit(v, rightW - 80, 7.8, 'm'), rightX, ry, { size: 7.8, font: 'm', color: C.ink, width: rightW, align: 'right', lineBreak: false });
-    ry += 13;
-  }
-
-  y = Math.max(ty, ry) + 16;
-  hline(M, M + W, y, C.rule, 0.8);
-  y += 18;
+  box(M, y, bandW, BAND_H, { r: 8, fill: C.tint });
+  const mw = bandW / meta.length;
+  meta.forEach(([k, v], i) => {
+    const mx = M + i * mw;
+    if (i > 0) doc.moveTo(mx, y + 10).lineTo(mx, y + BAND_H - 10).lineWidth(0.6).strokeColor(C.edge).stroke();
+    label(k, mx + 14, y + 11, { color: C.muted });
+    text(fit(v, mw - 24, 9.4, 'm'), mx + 14, y + 23, { size: 9.4, font: 'm', color: C.ink, lineBreak: false });
+  });
+  const cx0 = M + W - cardW;
+  box(cx0, y, cardW, BAND_H, { r: 8, fill: C.accent });
+  label(isQuote ? 'Quoted amount' : isPaid ? 'Amount paid' : 'Amount due', cx0 + 14, y + 11, { color: C.onAccent });
+  text(fit(money(isQuote || isPaid ? inv.grandTotal : balance), cardW - 28, 13.5, 'b'), cx0 + 14, y + 22, { size: 13.5, font: 'b', color: '#FFFFFF', lineBreak: false });
+  y += BAND_H + 10;
 
   /* ================================================================ */
-  /* 2. Bill to · Ship to · Amount                                     */
+  /* 3. Bill to · Ship to                                              */
   /* ================================================================ */
   const shipParty = inv.shipSameAsBill ? inv.billTo : inv.shipTo;
-  const amtW = 150;
-  const pW = (W - amtW - 24) / 2;
+  const pW = (W - 10) / 2;
+  const PADC = 13;
   const partyBlock = (title, p = {}, x, draw) => {
-    let py = y;
-    if (draw) label(title, x, py);
-    py += 13;
-    if (draw) text(p.name || '-', x, py, { size: 9.6, font: 'm', color: C.ink, width: pW - 10 });
-    py += height(p.name || '-', pW - 10, 9.6, 'm') + 3;
+    const iw = pW - PADC * 2;
+    let py = y + 11;
+    if (draw) tagLabel(title, x + PADC, py);
+    py += 14;
+    if (draw) text(p.name || '-', x + PADC, py, { size: 10, font: 'b', color: C.ink, width: iw });
+    py += height(p.name || '-', iw, 10, 'b') + 3;
     const a = joinAddress(p.address);
     if (a) {
-      if (draw) text(a, x, py, { size: 7.8, color: C.muted, width: pW - 10, lineGap: 1 });
-      py += height(a, pW - 10, 7.8, 'r', { lineGap: 1 }) + 3;
+      if (draw) text(a, x + PADC, py, { size: 7.7, color: C.muted, width: iw, lineGap: 1 });
+      py += height(a, iw, 7.7, 'r', { lineGap: 1 }) + 4;
     }
     for (const [k, v] of [['Mobile', p.phone], ['GSTIN', p.gstin]]) {
       if (!v) continue;
       if (draw) {
-        text(`${k} `, x, py, { size: 7.8, color: C.faint, lineBreak: false });
-        text(v, x + widthOf(`${k} `, 7.8), py, { size: 7.8, font: 's', color: C.text, lineBreak: false });
+        text(`${k}: `, x + PADC, py, { size: 7.7, color: C.faint, lineBreak: false });
+        text(v, x + PADC + widthOf(`${k}: `, 7.7), py, { size: 7.7, font: 's', color: C.text, lineBreak: false });
       }
       py += 12;
     }
-    return py - y;
+    return py - y + 8;
   };
-  const pH = Math.max(partyBlock('', inv.billTo, M, false), partyBlock('', shipParty, M, false), 52);
+  const pH = Math.max(partyBlock('', inv.billTo, M, false), partyBlock('', shipParty, M, false), 66);
+  box(M, y, pW, pH, { r: 8, stroke: C.rule });
+  box(M + pW + 10, y, pW, pH, { r: 8, stroke: C.rule });
   partyBlock('Bill to', inv.billTo, M, true);
-  partyBlock('Ship to', shipParty, M + pW + 12, true);
+  partyBlock('Ship to', shipParty, M + pW + 10, true);
 
-  // amount summary (right) — the one place the accent colour speaks up
-  const ax = M + W - amtW;
-  label(isQuote ? 'Quoted amount' : isPaid ? 'Amount paid' : 'Amount due', ax, y, { width: amtW, align: 'right' });
-  text(money(isQuote || isPaid ? inv.grandTotal : balance), ax - 20, y + 13, { size: 16, font: 'b', color: C.ink, width: amtW + 20, align: 'right', lineBreak: false });
-  if (!isQuote) {
-    const st = isPaid ? 'Paid in full' : `Due ${fmtDate(inv.dueDate)}`;
-    text(st, ax, y + 35, { size: 7.6, font: 's', color: isPaid ? C.success : C.muted, width: amtW, align: 'right', lineBreak: false });
-  }
   if (isPaid) {
-    const sw = 84;
+    const sw = 80;
     const sh = 28;
-    const sx = ax + amtW - sw;
-    const sy = y + 50;
+    const sx = M + W - sw - 12;
+    const sy = y + 9;
     doc.save();
-    doc.rotate(-8, { origin: [sx + sw / 2, sy + sh / 2] });
-    doc.opacity(0.55);
-    doc.roundedRect(sx, sy, sw, sh, 4).lineWidth(1.2).strokeColor(C.success).stroke();
-    text('PAID', sx, sy + 7.5, { size: 13, font: 'b', color: C.success, width: sw, align: 'center', characterSpacing: 4, lineBreak: false });
+    doc.rotate(-10, { origin: [sx + sw / 2, sy + sh / 2] });
+    doc.opacity(0.6);
+    doc.roundedRect(sx, sy, sw, sh, 6).lineWidth(1.6).strokeColor(C.success).stroke();
+    doc.roundedRect(sx + 3, sy + 3, sw - 6, sh - 6, 4).lineWidth(0.6).strokeColor(C.success).stroke();
+    text('PAID', sx, sy + 7.5, { size: 12.5, font: 'b', color: C.success, width: sw, align: 'center', characterSpacing: 5, lineBreak: false });
     doc.restore();
   }
-  y += Math.max(pH, isPaid ? 82 : 52) + 18;
+  y += pH + 14;
 
   /* ================================================================ */
-  /* 3. Items table — hairlines only                                   */
+  /* 4. Items table                                                    */
   /* ================================================================ */
   const items = inv.items || [];
   const hasDisc = items.some((i) => Number(i.discount) > 0);
   const cols = [
-    { key: 'sn', label: '#', w: 22, align: 'left' },
-    { key: 'item', label: 'Item', w: 0, align: 'left' },
+    { key: 'sn', label: '#', w: 26, align: 'center' },
+    { key: 'item', label: 'Item & description', w: 0, align: 'left' },
     { key: 'hsn', label: 'HSN', w: 54, align: 'left' },
-    { key: 'qty', label: 'Qty', w: 52, align: 'right' },
-    { key: 'rate', label: 'Rate', w: 58, align: 'right' },
+    { key: 'qty', label: 'Qty', w: 50, align: 'right' },
+    { key: 'rate', label: 'Rate', w: 56, align: 'right' },
     hasDisc && { key: 'disc', label: 'Disc', w: 36, align: 'right' },
     { key: 'tax', label: 'GST', w: 60, align: 'right' },
-    { key: 'amt', label: 'Amount', w: 72, align: 'right' },
+    { key: 'amt', label: 'Amount', w: 76, align: 'right' },
   ].filter(Boolean);
   cols.find((c) => c.key === 'item').w = W - cols.reduce((s, c) => s + c.w, 0);
   let cx = M;
@@ -254,48 +295,47 @@ export async function buildInvoicePdf(inv, company) {
     c.x = cx;
     cx += c.w;
   }
-  const PAD = 5;
+  const PAD = 6;
   const col = (k) => cols.find((c) => c.key === k);
   const cell = (c, str, cy, o = {}) => {
-    const first = c === cols[0];
     const last = c === cols[cols.length - 1];
-    const x = first ? c.x : c.x + PAD;
-    const w = c.w - (first ? PAD : last ? PAD : PAD * 2);
-    text(str, x, cy, { width: last ? c.w - PAD : w, align: c.align, size: 8.4, ...o });
+    text(str, c.x + PAD, cy, { width: c.w - PAD * (last ? 2 : 2), align: c.align, size: 8.4, ...o });
   };
 
+  const HEAD_H = 24;
   const tableHeader = () => {
-    hline(M, M + W, y, C.ink, 0.8);
-    y += 8;
-    for (const c of cols) cell(c, c.label.toUpperCase(), y, { font: 's', color: C.muted, size: 6.6, characterSpacing: 1, lineBreak: false });
-    y += 15;
-    hline(M, M + W, y, C.rule, 0.6);
+    // rounded top corners, square bottom
+    doc.roundedRect(M, y, W, HEAD_H, 7).fill(C.accent);
+    doc.rect(M, y + HEAD_H - 8, W, 8).fill(C.accent);
+    for (const c of cols) cell(c, c.label.toUpperCase(), y + 8.6, { font: 'm', color: '#FFFFFF', size: 6.6, characterSpacing: 0.9, lineBreak: false });
+    y += HEAD_H;
   };
-  ensureSpace(24 + 40);
+  ensureSpace(HEAD_H + 44);
   tableHeader();
 
   const iw = col('item').w - PAD * 2;
   items.forEach((it, idx) => {
-    const sub = [it.description, it.itemCode ? `Code ${it.itemCode}` : ''].filter(Boolean).join('  ·  ');
-    const nameH = height(it.name, iw, 8.6, 'm');
-    const subH = sub ? height(sub, iw, 7.3) + 2 : 0;
-    const rowH = Math.max(nameH + subH, 20) + 12;
+    const sub = [it.description, it.itemCode ? `Code: ${it.itemCode}` : ''].filter(Boolean).join('  ·  ');
+    const nameH = height(it.name, iw, 8.7, 'm');
+    const subH = sub ? height(sub, iw, 7.2) + 2 : 0;
+    const rowH = Math.max(nameH + subH, 21) + 11;
     if (y + rowH > PAGE_BOTTOM) {
       newPage();
       tableHeader();
     }
-    const cy = y + 8;
-    cell(col('sn'), String(idx + 1), cy, { color: C.faint });
-    cell(col('item'), it.name, cy, { size: 8.6, font: 'm', color: C.ink });
-    if (sub) cell(col('item'), sub, cy + nameH + 2, { size: 7.3, color: C.muted });
+    if (idx % 2 === 1) doc.rect(M, y, W, rowH).fill(C.wash);
+    const cy = y + 6.5;
+    cell(col('sn'), String(idx + 1).padStart(2, '0'), cy, { color: C.faint, font: 's' });
+    cell(col('item'), it.name, cy, { size: 8.7, font: 'm', color: C.ink });
+    if (sub) cell(col('item'), sub, cy + nameH + 2, { size: 7.2, color: C.muted });
     cell(col('hsn'), it.hsn || '-', cy, { color: C.muted });
-    cell(col('qty'), fmtQty(it.qty), cy);
-    cell(col('qty'), it.unit || '', cy + 11.5, { size: 6.8, color: C.faint });
+    cell(col('qty'), fmtQty(it.qty), cy, { font: 's', color: C.ink });
+    cell(col('qty'), it.unit || '', cy + 11.5, { size: 6.6, color: C.faint });
     cell(col('rate'), fmt(it.rate), cy);
     if (hasDisc) cell(col('disc'), it.discount ? `${fmtQty(it.discount)}%` : '-', cy, { color: C.muted });
     cell(col('tax'), fmt(it.taxAmount), cy);
-    cell(col('tax'), `${fmtQty(it.gstRate)}%`, cy + 11.5, { size: 6.8, color: C.faint });
-    cell(col('amt'), fmt(it.amount), cy, { font: 'm', color: C.ink });
+    cell(col('tax'), `@ ${fmtQty(it.gstRate)}%`, cy + 11.5, { size: 6.6, color: C.faint });
+    cell(col('amt'), fmt(it.amount), cy, { font: 'b', color: C.ink });
     y += rowH;
     hline(M, M + W, y, C.hair, 0.6);
   });
@@ -305,22 +345,24 @@ export async function buildInvoicePdf(inv, company) {
   const units = [...new Set(items.map((i) => i.unit))];
   const totalQty = items.reduce((s, i) => s + Number(i.qty || 0), 0);
   const lineTotal = r2(items.reduce((s, i) => s + Number(i.amount || 0), 0));
-  hline(M, M + W, y, C.rule, 0.8);
-  const sry = y + 8;
-  cell(col('item'), 'Subtotal', sry, { font: 'm', color: C.ink });
+  const SUB_H = 26;
+  doc.rect(M, y, W, SUB_H).fill(C.tint);
+  hline(M, M + W, y + SUB_H, C.edge, 0.8);
+  const sry = y + 8.6;
+  cell(col('item'), 'Subtotal', sry, { font: 'b', color: C.deep });
   if (units.length === 1) {
     const qc = col('qty');
-    text(`${fmtQty(totalQty)} ${units[0] || ''}`.trim(), col('hsn').x, sry, { width: qc.x + qc.w - PAD - col('hsn').x, align: 'right', size: 8.4, font: 'm', color: C.ink, lineBreak: false });
+    text(`${fmtQty(totalQty)} ${units[0] || ''}`.trim(), col('hsn').x, sry, { width: qc.x + qc.w - PAD - col('hsn').x, align: 'right', size: 8.4, font: 'b', color: C.deep, lineBreak: false });
   }
-  cell(col('tax'), fmt(inv.taxTotal), sry, { font: 'm', color: C.ink });
-  cell(col('amt'), fmt(lineTotal), sry, { font: 'm', color: C.ink });
-  y += 24 + 18;
+  cell(col('tax'), fmt(inv.taxTotal), sry, { font: 'b', color: C.deep });
+  cell(col('amt'), fmt(lineTotal), sry, { font: 'b', color: C.deep });
+  y += SUB_H + 14;
 
   /* ================================================================ */
-  /* 4. Left: words, bank, UPI  |  Right: totals                        */
+  /* 5. Left: words + payment card  |  Right: totals                   */
   /* ================================================================ */
-  const LW = W * 0.52;
-  const RW = W * 0.38;
+  const LW = W * 0.55;
+  const RW = W * 0.4;
   const RX = M + W - RW;
 
   const rates = [...new Set(items.map((i) => Number(i.gstRate)))];
@@ -331,47 +373,54 @@ export async function buildInvoicePdf(inv, company) {
     rows.push(['Discount', money(-inv.discountTotal)]);
   }
   rows.push(['Taxable amount', money(inv.taxableTotal)]);
-  if (inv.taxType === 'inter') rows.push([`IGST${single !== null ? ` ${fmtQty(single)}%` : ''}`, money(inv.igst)]);
+  if (inv.taxType === 'inter') rows.push([`IGST${single !== null ? ` @ ${fmtQty(single)}%` : ''}`, money(inv.igst)]);
   else {
-    rows.push([`CGST${single !== null ? ` ${fmtQty(single / 2)}%` : ''}`, money(inv.cgst)]);
-    rows.push([`SGST${single !== null ? ` ${fmtQty(single / 2)}%` : ''}`, money(inv.sgst)]);
+    rows.push([`CGST${single !== null ? ` @ ${fmtQty(single / 2)}%` : ''}`, money(inv.cgst)]);
+    rows.push([`SGST${single !== null ? ` @ ${fmtQty(single / 2)}%` : ''}`, money(inv.sgst)]);
   }
   if (inv.roundOff) rows.push(['Round off', money(inv.roundOff)]);
 
   const words = amountInWords(inv.grandTotal);
-  const wordsH = height(words, LW, 8.2, 'r', { lineGap: 1 });
+  const WPAD = 12;
+  const wordsH = height(words, LW - WPAD * 2, 8.4, 'm', { lineGap: 1 });
+  const wordsBoxH = 12 + 13 + wordsH + 11;
+
   const bank = co.bank || {};
   const bankRows = [
-    ['Account name', bank.accountName],
-    ['Account no.', bank.accountNumber],
+    ['A/c name', bank.accountName],
+    ['A/c no.', bank.accountNumber],
     ['IFSC', bank.ifsc],
     ['Bank', [bank.bankName, bank.branch].filter(Boolean).join(', ')],
   ].filter(([, v]) => v);
   const hasBank = bankRows.length > 0;
   const hasUpi = !!co.upiId;
-  const QR = 70;
-  const payH = hasBank || hasUpi ? Math.max(hasBank ? 14 + bankRows.length * 12.5 : 0, hasUpi ? QR + 16 : 0) : 0;
-  const leftH = 14 + wordsH + (payH ? 18 + payH : 0);
-  const rightH = rows.length * 16 + 40 + (isQuote ? 0 : 34);
+  const QR = 66;
+  const payInner = Math.max(hasBank ? 14 + bankRows.length * 12.5 : 0, hasUpi ? QR + 14 : 0);
+  const payH = hasBank || hasUpi ? payInner + 24 : 0;
+  const leftH = wordsBoxH + (payH ? 10 + payH : 0);
+  const rightH = rows.length * 17 + 46 + (isQuote ? 0 : 38);
   ensureSpace(Math.max(leftH, rightH) + 10);
 
   const topY = y;
-  // ---- left
-  let ly = topY;
-  label('Amount in words', M, ly);
-  ly += 13;
-  text(words, M, ly, { size: 8.2, font: 'r', color: C.text, width: LW, lineGap: 1 });
-  ly += wordsH + 18;
+  // ---- left: amount in words
+  box(M, topY, LW, wordsBoxH, { r: 8, fill: C.wash, stroke: C.edge, lw: 0.6 });
+  tagLabel('Amount in words', M + WPAD, topY + 12);
+  text(words, M + WPAD, topY + 25, { size: 8.4, font: 'm', color: C.ink, width: LW - WPAD * 2, lineGap: 1 });
+  let ly = topY + wordsBoxH + 10;
 
+  // ---- left: payment card
   if (payH) {
-    const infoW = hasUpi ? LW - QR - 18 : LW;
-    let by = ly;
+    box(M, ly, LW, payH, { r: 8, stroke: C.rule });
+    const px = M + WPAD;
+    const py = ly + 12;
+    const qrZone = hasUpi ? QR + 22 : 0;
+    const infoW = LW - WPAD * 2 - qrZone;
     if (hasBank) {
-      label('Bank details', M, by);
-      by += 14;
+      tagLabel('Bank details', px, py);
+      let by = py + 15;
       for (const [l, v] of bankRows) {
-        text(l, M, by, { size: 7.6, color: C.muted, lineBreak: false });
-        text(fit(v, infoW - 72, 7.6, 's'), M + 72, by, { size: 7.6, font: 's', color: C.ink, lineBreak: false });
+        text(l, px, by, { size: 7.5, color: C.muted, lineBreak: false });
+        text(fit(v, infoW - 56, 7.5, 'm'), px + 56, by, { size: 7.5, font: 'm', color: C.ink, lineBreak: false });
         by += 12.5;
       }
     }
@@ -379,55 +428,56 @@ export async function buildInvoicePdf(inv, company) {
       let upi = `upi://pay?pa=${encodeURIComponent(co.upiId)}&pn=${encodeURIComponent(co.name || '')}&cu=INR`;
       if (!isQuote && balance > 0) upi += `&am=${balance.toFixed(2)}&tn=${encodeURIComponent(inv.number)}`;
       const qr = await QRCode.toBuffer(upi, { margin: 0, width: 260, color: { dark: '#0F172A', light: '#FFFFFF' } });
-      const qx = M + LW - QR;
-      doc.image(qr, qx, ly, { width: QR, height: QR });
-      text(fit(co.upiId, QR + 30, 6.8), qx - 15, ly + QR + 5, { size: 6.8, color: C.muted, width: QR + 30, align: 'center', lineBreak: false });
+      const qx = M + LW - WPAD - QR;
+      if (hasBank) doc.moveTo(qx - 12, ly + 10).lineTo(qx - 12, ly + payH - 10).lineWidth(0.6).strokeColor(C.hair).stroke();
+      text('SCAN TO PAY', qx, py - 1, { size: 6.2, font: 'm', color: C.accent, width: QR, align: 'center', characterSpacing: 1, lineBreak: false });
+      doc.image(qr, qx + 4, py + 10, { width: QR - 8, height: QR - 8 });
+      text(fit(co.upiId, QR + 10, 6.6), qx - 5, py + QR + 5, { size: 6.6, color: C.muted, width: QR + 10, align: 'center', lineBreak: false });
       if (!hasBank) {
-        label('Scan & pay with UPI', M, ly);
-        text(co.upiId, M, ly + 14, { size: 9.5, font: 'm', color: C.ink, width: infoW });
-        text('Google Pay · PhonePe · Paytm · BHIM', M, ly + 29, { size: 7.4, color: C.muted, width: infoW });
+        tagLabel('Pay with UPI', px, py);
+        text(co.upiId, px, py + 16, { size: 10, font: 'b', color: C.ink, width: infoW });
+        text('Google Pay  ·  PhonePe  ·  Paytm  ·  BHIM', px, py + 32, { size: 7.4, color: C.muted, width: infoW });
+        if (!isQuote && balance > 0) text(`Scan the code to pay ${money(balance)} instantly.`, px, py + 46, { size: 7.4, color: C.muted, width: infoW });
       }
     }
     ly += payH;
   }
 
   // ---- right: totals
-  let ty2 = topY;
+  let ty2 = topY + 2;
   for (const [l, v] of rows) {
     text(l, RX, ty2, { size: 8.4, color: C.muted, lineBreak: false });
-    text(v, RX, ty2, { size: 8.4, color: C.text, width: RW, align: 'right', lineBreak: false });
-    ty2 += 16;
+    text(v, RX, ty2, { size: 8.4, font: 's', color: C.text, width: RW, align: 'right', lineBreak: false });
+    ty2 += 17;
   }
   ty2 += 2;
-  hline(RX, RX + RW, ty2, C.ink, 0.8);
-  ty2 += 10;
-  text(isQuote ? 'Total' : 'Grand total', RX, ty2 + 2, { size: 9.4, font: 'm', color: C.ink, lineBreak: false });
-  text(money(inv.grandTotal), RX, ty2, { size: 13, font: 'b', color: C.ink, width: RW, align: 'right', lineBreak: false });
-  ty2 += 22;
-  doc.rect(RX + RW - 36, ty2, 36, 1.6).fill(C.accent); // the only splash of colour
-  ty2 += 12;
+  const GT_H = 34;
+  box(RX, ty2, RW, GT_H, { r: 8, fill: C.accent });
+  text(isQuote ? 'Total' : 'Grand Total', RX + 14, ty2 + 12, { size: 9.4, font: 'm', color: C.onAccent, lineBreak: false });
+  text(fit(money(inv.grandTotal), RW - 100, 14, 'b'), RX, ty2 + 9.5, { size: 14, font: 'b', color: '#FFFFFF', width: RW - 14, align: 'right', lineBreak: false });
+  ty2 += GT_H + 10;
 
   if (!isQuote) {
-    text('Received', RX, ty2, { size: 8.4, color: C.muted, lineBreak: false });
-    text(money(inv.amountPaid), RX, ty2, { size: 8.4, color: C.text, width: RW, align: 'right', lineBreak: false });
+    text('Received', RX + 2, ty2, { size: 8.4, color: C.muted, lineBreak: false });
+    text(money(inv.amountPaid), RX, ty2, { size: 8.4, font: 's', color: C.success, width: RW - 2, align: 'right', lineBreak: false });
     ty2 += 16;
     const balColor = balance > 0 ? C.danger : C.success;
-    text('Balance due', RX, ty2, { size: 8.8, font: 'm', color: balColor, lineBreak: false });
-    text(money(Math.max(balance, 0)), RX, ty2, { size: 8.8, font: 'b', color: balColor, width: RW, align: 'right', lineBreak: false });
+    text(balance > 0 ? 'Balance due' : 'Fully paid', RX + 2, ty2, { size: 9, font: 'b', color: balColor, lineBreak: false });
+    text(money(Math.max(balance, 0)), RX, ty2, { size: 9, font: 'b', color: balColor, width: RW - 2, align: 'right', lineBreak: false });
     ty2 += 18;
   }
 
-  y = Math.max(ly, ty2) + 10;
+  y = Math.max(ly, ty2) + 12;
 
   /* ================================================================ */
-  /* 5. HSN summary (optional)                                         */
+  /* 6. HSN summary (optional)                                         */
   /* ================================================================ */
   if (!isQuote && co.showHsnSummary && inv.taxTotal > 0) {
     const summary = hsnSummary(items);
     const intra = inv.taxType !== 'inter';
     const hdr = intra
-      ? ['HSN/SAC', 'Taxable value', 'CGST rate', 'CGST amt', 'SGST rate', 'SGST amt', 'Total tax']
-      : ['HSN/SAC', 'Taxable value', 'IGST rate', 'IGST amt', 'Total tax'];
+      ? ['HSN/SAC', 'Taxable value', 'CGST %', 'CGST', 'SGST %', 'SGST', 'Total tax']
+      : ['HSN/SAC', 'Taxable value', 'IGST %', 'IGST', 'Total tax'];
     const weights = intra ? [1.2, 1.3, 0.8, 1.1, 0.8, 1.1, 1.1] : [1.4, 1.5, 1, 1.4, 1.4];
     const tot = weights.reduce((a, b) => a + b, 0);
     let hx = M;
@@ -438,79 +488,76 @@ export async function buildInvoicePdf(inv, company) {
     });
     const hrow = (vals, hy, o = {}) =>
       vals.forEach((v, i) =>
-        text(v, hcols[i].x + (i === 0 ? 0 : 4), hy, { width: hcols[i].w - (i === 0 ? 4 : i === vals.length - 1 ? 4 : 8), align: i === 0 ? 'left' : 'right', size: 7.4, lineBreak: false, ...o })
+        text(v, hcols[i].x + 8, hy, { width: hcols[i].w - 16, align: i === 0 ? 'left' : 'right', size: 7.4, lineBreak: false, ...o })
       );
-    ensureSpace(34 + (summary.length + 1) * 15 + 14);
-    label('Tax summary', M, y);
-    y += 12;
-    hline(M, M + W, y, C.rule, 0.6);
-    y += 6;
-    hrow(hdr.map((h) => h.toUpperCase()), y, { font: 's', color: C.muted, size: 6.4, characterSpacing: 0.6 });
+    ensureSpace(36 + (summary.length + 1) * 14 + 12);
+    tagLabel('Tax summary', M, y);
     y += 13;
-    hline(M, M + W, y, C.hair);
+    box(M, y, W, 17, { r: 5, fill: C.tint });
+    hrow(hdr.map((h) => h.toUpperCase()), y + 5.5, { font: 'm', color: C.deep, size: 6.2, characterSpacing: 0.6 });
+    y += 17;
     for (const s of summary) {
       const half = r2(s.taxAmount / 2);
       hrow(
         intra
           ? [s.hsn, fmt(s.taxableValue), `${fmtQty(s.gstRate / 2)}%`, fmt(half), `${fmtQty(s.gstRate / 2)}%`, fmt(r2(s.taxAmount - half)), fmt(s.taxAmount)]
           : [s.hsn, fmt(s.taxableValue), `${fmtQty(s.gstRate)}%`, fmt(s.taxAmount), fmt(s.taxAmount)],
-        y + 4.5
+        y + 4
       );
-      y += 15;
+      y += 14;
       hline(M, M + W, y, C.hair);
     }
     hrow(
       intra
         ? ['Total', fmt(inv.taxableTotal), '', fmt(inv.cgst), '', fmt(inv.sgst), fmt(inv.taxTotal)]
         : ['Total', fmt(inv.taxableTotal), '', fmt(inv.igst), fmt(inv.taxTotal)],
-      y + 4.5,
-      { font: 'm', color: C.ink }
+      y + 4,
+      { font: 'b', color: C.ink }
     );
-    y += 15 + 12;
+    y += 14 + 12;
   }
 
   /* ================================================================ */
-  /* 6. Notes, terms & signature                                       */
+  /* 7. Notes, terms & signature                                       */
   /* ================================================================ */
-  const TW = W * 0.56;
+  const sigW = 172;
+  const TW = W - sigW - 28;
   const blocks = [];
   if (inv.notes) blocks.push(['Notes', inv.notes]);
-  if (inv.terms) blocks.push(['Terms & conditions', inv.terms]);
-  const blocksH = blocks.reduce((s, [, b]) => s + 14 + height(b, TW, 7.5, 'r', { lineGap: 1.6 }) + 12, 0);
-  ensureSpace(16 + Math.max(blocksH - 12, 86));
+  if (inv.terms) blocks.push([isQuote ? 'Terms of this quotation' : 'Terms & conditions', inv.terms]);
+  const blocksH = blocks.reduce((s, [, b]) => s + 15 + height(b, TW, 7.5, 'r', { lineGap: 1.6 }) + 12, 0);
+  const SIG_H = 76;
+  ensureSpace(Math.max(blocksH, SIG_H) + 4);
 
-  if (y > 80) {
-    hline(M, M + W, y, C.hair);
-    y += 16;
-  }
   const startY = y;
   for (const [title, body] of blocks) {
-    label(title, M, y);
-    y += 13;
+    tagLabel(title, M, y);
+    y += 15;
     text(body, M, y, { size: 7.5, width: TW, color: C.muted, lineGap: 1.6 });
     y += height(body, TW, 7.5, 'r', { lineGap: 1.6 }) + 12;
   }
-  const sigW = 170;
   const sx = M + W - sigW;
-  text(`For ${co.name || ''}`, sx, startY, { size: 7.8, font: 'm', color: C.ink, width: sigW, align: 'right' });
-  hline(sx + 30, sx + sigW, startY + 58, C.faint, 0.5);
-  text(co.signatoryName || 'Authorised signatory', sx, startY + 63, { size: 7.6, font: 'm', color: C.text, width: sigW, align: 'right' });
-  if (co.signatoryName) text('Authorised signatory', sx, startY + 74, { size: 6.8, color: C.faint, width: sigW, align: 'right' });
-  y = Math.max(y, startY + 86);
+  box(sx, startY, sigW, SIG_H, { r: 8, stroke: C.rule });
+  text(`For ${co.name || ''}`, sx + 10, startY + 11, { size: 7.8, font: 'b', color: C.ink, width: sigW - 20, align: 'center' });
+  hline(sx + 22, sx + sigW - 22, startY + SIG_H - 26, C.faint, 0.5);
+  text(co.signatoryName || 'Authorised Signatory', sx + 10, startY + SIG_H - 20, { size: 7.6, font: 'm', color: C.text, width: sigW - 20, align: 'center', lineBreak: false });
+  if (co.signatoryName) text('Authorised Signatory', sx + 10, startY + SIG_H - 10, { size: 6.4, color: C.faint, width: sigW - 20, align: 'center', lineBreak: false });
+  y = Math.max(y, startY + SIG_H);
 
   /* ================================================================ */
-  /* 7. Footer on every page                                           */
+  /* 8. Footer on every page                                           */
   /* ================================================================ */
   const range = doc.bufferedPageRange();
-  const footerContact = [co.phone && `+91 ${co.phone}`, co.email].filter(Boolean).join('  ·  ');
+  const footerContact = [co.phone && `+91 ${co.phone}`, co.email].filter(Boolean).join('   ·   ');
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
-    const fy = doc.page.height - 34;
-    hline(M, M + W, fy - 10, C.hair, 0.6);
-    text('Thank you for your business.', M, fy, { size: 7.4, font: 'm', color: C.text, lineBreak: false });
-    text(footerContact, M, fy, { size: 7, color: C.faint, width: W, align: 'center', lineBreak: false });
-    text(`${i - range.start + 1} / ${range.count}`, M, fy, { size: 7, color: C.faint, width: W, align: 'right', lineBreak: false });
-    text('Computer-generated document', M, fy + 11, { size: 6.2, color: C.faint, width: W, align: 'center', lineBreak: false });
+    const fy = PH - 38;
+    hline(M, M + W, fy - 10, C.rule, 0.6);
+    text('Thank you for your business!', M, fy, { size: 8, font: 'b', color: C.accent, lineBreak: false });
+    text(footerContact, M, fy, { size: 7, color: C.muted, width: W, align: 'center', lineBreak: false });
+    text(`Page ${i - range.start + 1} of ${range.count}`, M, fy, { size: 7, color: C.faint, width: W, align: 'right', lineBreak: false });
+    text('This is a computer-generated document.', M, fy + 11, { size: 6.2, color: C.faint, width: W, align: 'center', lineBreak: false });
+    doc.rect(0, PH - 4, PW, 4).fill(C.accent);
   }
 
   doc.end();

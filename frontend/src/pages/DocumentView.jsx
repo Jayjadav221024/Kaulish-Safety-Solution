@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  ArrowLeft, Download, Printer, Pencil, Trash2, Copy, IndianRupee, ArrowRightLeft, MessageCircle, X, Building2, Phone, Mail,
+  ArrowLeft, Download, Printer, Pencil, Trash2, Copy, IndianRupee, ArrowRightLeft, MessageCircle, X, Building2, Phone, Mail, FileText, ExternalLink,
 } from 'lucide-react';
 import api, { downloadPdf, fetchPdf, openPdf, peek } from '../api/client';
 import { useApp } from '../context/AppContext';
@@ -118,20 +118,22 @@ export default function DocumentView({ type }) {
   return (
     <div>
       {/* header */}
-      <div className="mb-6 flex flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate(`/${type}s`)} className="rounded-lg border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-50">
+      <div className="mb-5 flex flex-col gap-4 sm:mb-6">
+        <div className="flex items-start gap-3">
+          <button onClick={() => navigate(`/${type}s`)} className="shrink-0 rounded-lg border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-50">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{doc.number}</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-lg font-semibold tracking-tight break-all text-slate-900 sm:text-2xl">{doc.number}</h1>
               <StatusBadge doc={doc} />
             </div>
-            <p className="text-sm text-slate-500">{label} for {doc.billTo?.name} · {formatDate(doc.date)}{doc.createdByName && ` · created by ${doc.createdByName}`}</p>
+            <p className="text-[13px] text-slate-500 sm:text-sm">{label} for {doc.billTo?.name} · {formatDate(doc.date)}<span className="hidden sm:inline">{doc.createdByName && ` · created by ${doc.createdByName}`}</span></p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 sm:pl-14">
+
+        {/* desktop actions */}
+        <div className="hidden flex-wrap gap-2 sm:flex sm:pl-14">
           {!isQuote && doc.balance > 0 && can('payments:record') && (
             <Button icon={IndianRupee} onClick={() => setPayOpen(true)}>Record payment</Button>
           )}
@@ -144,6 +146,37 @@ export default function DocumentView({ type }) {
           {can(`${type}s:edit`) && <Button variant="secondary" icon={Pencil} onClick={() => navigate(`/${type}s/${id}/edit`)}>Edit</Button>}
           {can(`${type}s:create`) && <Button variant="secondary" size="icon" title="Duplicate" loading={busy === 'duplicate'} onClick={onDuplicate} icon={Copy} />}
           {can(`${type}s:delete`) && <Button variant="danger-ghost" size="icon" title="Delete" onClick={() => setConfirm('delete')} icon={Trash2} />}
+        </div>
+
+        {/* mobile actions */}
+        <div className="space-y-2 sm:hidden">
+          {!isQuote && doc.balance > 0 && can('payments:record') && (
+            <Button className="w-full" icon={IndianRupee} onClick={() => setPayOpen(true)}>Record payment</Button>
+          )}
+          {isQuote && !doc.convertedTo && can('invoices:create') && (
+            <Button className="w-full" icon={ArrowRightLeft} loading={busy === 'convert'} onClick={onConvert}>Convert to invoice</Button>
+          )}
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              [Download, 'Download', () => run('download', () => downloadPdf(doc)), busy === 'download'],
+              [MessageCircle, 'WhatsApp', shareWhatsApp],
+              can(`${type}s:edit`) ? [Pencil, 'Edit', () => navigate(`/${type}s/${id}/edit`)] : [Printer, 'Print', () => run('print', () => openPdf(id))],
+              can(`${type}s:create`) ? [Copy, 'Copy', onDuplicate, busy === 'duplicate'] : null,
+              can(`${type}s:delete`) ? [Trash2, 'Delete', () => setConfirm('delete'), false, true] : null,
+            ]
+              .filter(Boolean)
+              .slice(0, 4)
+              .map(([Icon, text, fn, loading, danger]) => (
+                <button
+                  key={text}
+                  onClick={fn}
+                  className={`flex flex-col items-center gap-1 rounded-lg border bg-white py-2.5 text-[11px] font-medium active:bg-slate-50 ${danger ? 'border-red-100 text-red-600' : 'border-slate-200 text-slate-700'}`}
+                >
+                  {loading ? <Spinner className="h-[18px] w-[18px]" /> : <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                  {text}
+                </button>
+              ))}
+          </div>
         </div>
       </div>
 
@@ -160,9 +193,30 @@ export default function DocumentView({ type }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        {/* PDF preview */}
-        <div className="card overflow-hidden">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* PDF preview: mobile browsers cannot show a PDF inside the page, so show a summary card instead */}
+        <div className="card overflow-hidden sm:hidden">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600"><FileText className="h-5 w-5" strokeWidth={1.75} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-slate-900">{doc.number.replace(/\//g, '-')}.pdf</p>
+              <p className="text-xs text-slate-500">{doc.items?.length} item{doc.items?.length === 1 ? '' : 's'} · A4 PDF</p>
+            </div>
+            <Button size="sm" variant="secondary" icon={ExternalLink} onClick={() => run('print', () => openPdf(id))}>Open</Button>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {doc.items?.map((it, i) => (
+              <li key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="leading-snug font-medium text-slate-800">{it.name}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{it.qty} {it.unit} × {formatMoney(it.rate)} · GST {it.gstRate}%</p>
+                </div>
+                <p className="shrink-0 font-medium text-slate-900">{formatMoney(it.amount ?? it.total)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="card hidden overflow-hidden sm:block">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
             <h3 className="text-sm font-semibold text-slate-800">PDF preview</h3>
             <span className="text-xs text-slate-400">A4 · exactly what your customer receives</span>
@@ -177,7 +231,7 @@ export default function DocumentView({ type }) {
         </div>
 
         {/* side panel */}
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <Card title="Amount">
             <div className="space-y-2.5 text-sm">
               <div className="flex justify-between"><span className="text-slate-500">Taxable amount</span><span>{formatMoney(doc.taxableTotal)}</span></div>
@@ -226,7 +280,7 @@ export default function DocumentView({ type }) {
                         <p className="text-xs text-slate-500">{formatDate(p.date)} · {p.mode}{p.reference && ` · ${p.reference}`}</p>
                         {p.note && <p className="mt-1 text-xs text-slate-400">{p.note}</p>}
                       </div>
-                      {can('payments:delete') && <button title="Remove payment" onClick={() => setConfirm({ paymentId: p._id })} className="rounded p-1 text-slate-300 opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-600">
+                      {can('payments:delete') && <button title="Remove payment" onClick={() => setConfirm({ paymentId: p._id })} className="rounded p-1 text-slate-300 group-hover:opacity-100 hover:bg-red-50 hover:text-red-600 sm:opacity-0">
                         <X className="h-4 w-4" />
                       </button>}
                     </li>

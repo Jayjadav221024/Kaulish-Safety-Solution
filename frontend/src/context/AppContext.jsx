@@ -1,24 +1,31 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import api, { TOKEN_KEY, clearCache } from '../api/client';
+import api, { TOKEN_KEY, clearCache, peek, prefetch } from '../api/client';
 
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [company, setCompany] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // If we were logged in before, start with the remembered user/company so the app opens instantly.
+  const [user, setUser] = useState(() => peek('/auth/me')?.user || null);
+  const [company, setCompany] = useState(() => peek('/company') || null);
+  const [loading, setLoading] = useState(() => !!localStorage.getItem(TOKEN_KEY) && !peek('/auth/me'));
 
   const loadSession = useCallback(async () => {
     if (!localStorage.getItem(TOKEN_KEY)) {
       setLoading(false);
       return;
     }
+    // Ask for the dashboard at the same time as the session check instead of after it.
+    prefetch('/dashboard');
     try {
       const [me, co] = await Promise.all([api.get('/auth/me'), api.get('/company')]);
       setUser(me.data.user);
       setCompany(co.data);
-    } catch {
-      localStorage.removeItem(TOKEN_KEY);
+    } catch (err) {
+      // Only a real "not logged in" ends the session; a slow/sleeping server must not log you out.
+      if (err?.response?.status === 401) {
+        setUser(null);
+        setCompany(null);
+      }
     } finally {
       setLoading(false);
     }

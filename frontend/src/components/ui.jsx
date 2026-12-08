@@ -116,12 +116,12 @@ export function Toggle({ checked, onChange, label, description }) {
 /* ---------------- Layout bits ---------------- */
 export function PageHeader({ title, subtitle, actions, back }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:mb-6">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         {back}
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-semibold tracking-tight text-ink sm:text-[28px]">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-[13px] text-slate-500 sm:mt-1 sm:text-sm">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

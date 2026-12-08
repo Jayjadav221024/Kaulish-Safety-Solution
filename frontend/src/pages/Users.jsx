@@ -331,13 +331,13 @@ export default function Users() {
         actions={<Button icon={UserPlus} onClick={() => setEditing('new')}>Add user</Button>}
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-5 grid grid-cols-3 gap-3 sm:mb-6 sm:gap-4">
         {stats.map(({ label, value, icon: Icon, tone }) => (
-          <div key={label} className="card flex items-center gap-4 p-5">
-            <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5" /></span>
-            <div>
-              <p className="text-2xl font-semibold text-ink">{value}</p>
-              <p className="text-xs font-semibold text-slate-500">{label}</p>
+          <div key={label} className="card flex min-w-0 flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-11 sm:w-11 sm:rounded-xl ${tone}`}><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></span>
+            <div className="min-w-0">
+              <p className="text-xl font-semibold text-ink sm:text-2xl">{value}</p>
+              <p className="truncate text-[11px] font-medium text-slate-500 sm:text-xs">{label}</p>
             </div>
           </div>
         ))}
@@ -345,13 +345,46 @@ export default function Users() {
 
       <div className="card overflow-hidden">
         <div className="border-b border-slate-100 p-4">
-          <div className="relative max-w-sm">
+          <div className="relative sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input className="input pl-10" placeholder="Search name, email or role…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
         {filtered.length ? (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {filtered.map((u) => {
+              const isSelf = u._id === me?.id;
+              return (
+                <li key={u._id} className={`px-4 py-3.5 ${u.isActive ? '' : 'opacity-60'}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700">
+                      {u.name.charAt(0).toUpperCase() || '?'}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-ink">
+                        {u.name} {isSelf && <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">YOU</span>}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">{u.email}</p>
+                    </div>
+                    <div className="flex shrink-0">
+                      <button title="Edit access" onClick={() => setEditing(u)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-700"><Pencil className="h-4 w-4" /></button>
+                      <button title="Reset password" onClick={() => setResetting(u)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-700"><KeyRound className="h-4 w-4" /></button>
+                      {!isSelf && <button title="Delete user" onClick={() => setDeleting(u)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                    </div>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 pl-[52px]">
+                    <div className="flex items-center gap-2">
+                      <RoleBadge role={u.role} />
+                      <span className="text-[11px] text-slate-400">{u.lastLoginAt ? `Last login ${formatDate(u.lastLoginAt)}` : 'Never logged in'}</span>
+                    </div>
+                    {!isSelf && <Toggle checked={u.isActive} onChange={(v) => toggleActive(u, v)} label={<span className="text-xs">{u.isActive ? 'Active' : 'Disabled'}</span>} />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="bg-slate-50/80">
                 <tr>
@@ -413,6 +446,7 @@ export default function Users() {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <EmptyState icon={UsersIcon} title="No users found" description="Try another search." />
         )}

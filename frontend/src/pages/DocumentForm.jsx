@@ -255,8 +255,8 @@ export default function DocumentForm({ type }) {
             {items.map((it, idx) => {
               const line = totals.lines[idx];
               return (
-                <div key={it.key} className={`grid grid-cols-2 items-start gap-3 px-5 py-4 sm:grid-cols-4 ${GRID}`}>
-                  <div className="col-span-2 space-y-2 sm:col-span-4 lg:col-span-1">
+                <div key={it.key} className={`grid grid-cols-3 items-start gap-x-2.5 gap-y-3 px-4 py-4 sm:grid-cols-4 sm:gap-3 sm:px-5 ${GRID}`}>
+                  <div className="col-span-3 space-y-2 sm:col-span-4 lg:col-span-1">
                     <span className="label lg:hidden">Item {idx + 1}</span>
                     <Combobox
                       value={it.name}
@@ -298,12 +298,14 @@ export default function DocumentForm({ type }) {
                       {[...new Set([...GST_RATES, Number(it.gstRate)])].map((g) => <option key={g} value={g}>{g}%</option>)}
                     </select>
                   </div>
-                  <div className="text-right">
-                    <span className="label lg:hidden">Amount</span>
-                    <p className="pt-2 text-sm font-semibold text-slate-900">{formatMoney(line?.amount)}</p>
-                    {line?.taxAmount > 0 && <p className="text-[11px] text-slate-400">incl. tax {formatMoney(line.taxAmount)}</p>}
+                  <div className="col-span-2 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 sm:col-span-3 lg:col-span-1 lg:block lg:bg-transparent lg:p-0 lg:text-right">
+                    <span className="text-xs font-medium text-slate-500 lg:hidden">Amount</span>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-slate-900 lg:pt-2">{formatMoney(line?.amount)}</p>
+                      {line?.taxAmount > 0 && <p className="text-[11px] text-slate-400">incl. tax {formatMoney(line.taxAmount)}</p>}
+                    </div>
                   </div>
-                  <div className="flex items-end justify-end lg:items-start lg:pt-0.5">
+                  <div className="flex items-center justify-end self-center lg:items-start lg:self-start lg:pt-0.5">
                     <button type="button" title="Remove item" onClick={() => removeItem(it.key)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600">
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -360,15 +362,15 @@ export default function DocumentForm({ type }) {
 
       {/* sticky action bar */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur lg:left-64">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="hidden sm:block">
-            <p className="text-xs text-slate-500">Total amount</p>
-            <p className="text-lg font-semibold text-slate-900">{formatMoney(totals.grandTotal)}</p>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
+          <div className="min-w-0">
+            <p className="text-[11px] text-slate-500 sm:text-xs">Total amount</p>
+            <p className="truncate text-base font-semibold text-slate-900 sm:text-lg">{formatMoney(totals.grandTotal)}</p>
           </div>
-          <div className="flex flex-1 justify-end gap-2">
+          <div className="flex shrink-0 justify-end gap-2">
             <div className="hidden sm:block"><Button variant="secondary" onClick={() => navigate(-1)}>Cancel</Button></div>
-            <Button variant="secondary" icon={Download} loading={saving === 'download'} disabled={!!saving} onClick={() => save(true)}><span className="hidden sm:inline">Save & download</span><span className="sm:hidden">+ PDF</span></Button>
-            <Button icon={Save} loading={saving === 'save'} disabled={!!saving} onClick={() => save(false)}>Save {label.toLowerCase()}</Button>
+            <Button variant="secondary" icon={Download} loading={saving === 'download'} disabled={!!saving} onClick={() => save(true)}><span className="hidden sm:inline">Save & download</span></Button>
+            <Button icon={Save} loading={saving === 'save'} disabled={!!saving} onClick={() => save(false)}>Save<span className="hidden sm:inline"> {label.toLowerCase()}</span></Button>
           </div>
         </div>
       </div>

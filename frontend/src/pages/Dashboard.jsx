@@ -1,11 +1,13 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TrendingUp, Wallet, CircleAlert, FileText, Plus, ArrowRight, ReceiptText, RefreshCw } from 'lucide-react';
-import api, { peek } from '../api/client';
+import { getShared, peek } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Button, Card, EmptyState, StatusBadge } from '../components/ui';
 import { formatCompact, formatDate, formatMoney, formatQty } from '../utils/helpers';
+
+// The chart library is big; load it separately so the numbers appear first.
+const SalesChart = lazy(() => import('../components/SalesChart'));
 
 const Stat = memo(function Stat({ icon: Icon, label, value, sub, tone = 'brand' }) {
   const tones = {
@@ -16,14 +18,14 @@ const Stat = memo(function Stat({ icon: Icon, label, value, sub, tone = 'brand' 
   };
   return (
     <div className="card min-w-0 p-4 transition-shadow duration-200 hover:shadow-pop sm:p-5">
-      <div className="flex items-center gap-3">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tones[tone]}`}>
-          <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 ${tones[tone]}`}>
+          <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" strokeWidth={1.75} />
         </span>
-        <p className="truncate text-sm text-slate-500">{label}</p>
+        <p className="truncate text-xs text-slate-500 sm:text-sm">{label}</p>
       </div>
-      <p className="num mt-4 truncate text-[22px] leading-none font-semibold tracking-tight text-ink sm:text-[26px]">{value}</p>
-      {sub && <p className="mt-2 truncate text-xs font-medium text-slate-500">{sub}</p>}
+      <p className="num mt-2 truncate text-lg leading-tight font-semibold tracking-tight text-ink sm:mt-4 sm:text-[26px] sm:leading-none">{value}</p>
+      {sub && <p className="mt-1 truncate text-[11px] font-medium text-slate-500 sm:mt-2 sm:text-xs">{sub}</p>}
     </div>
   );
 });
@@ -39,7 +41,7 @@ function DashboardSkeleton() {
         <div className="skeleton h-10 w-56 max-w-full" />
         <div className="skeleton h-2 w-72 max-w-full" />
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="card space-y-4 p-5">
             <div className="flex items-center gap-3"><div className="skeleton h-9 w-9 rounded-lg" /><div className="skeleton h-4 w-28" /></div>
@@ -67,12 +69,9 @@ export default function Dashboard() {
 
   const load = useCallback((signal) => {
     setError(false);
-    return api
-      .get('/dashboard', { signal })
-      .then((r) => setData(r.data))
-      .catch((e) => {
-        if (e?.code !== 'ERR_CANCELED') setError(true);
-      });
+    return getShared('/dashboard') // joins the request already started at app launch
+      .then((r) => !signal?.aborted && setData(r.data))
+      .catch(() => !signal?.aborted && setError(true));
   }, []);
 
   useEffect(() => {
@@ -127,7 +126,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat icon={Wallet} label="Received this month" value={formatMoney(data.month.received)} sub={`FY sales ${formatCompact(data.fy.sales)}`} tone="sky" />
         <Stat icon={CircleAlert} label="Outstanding" value={formatMoney(data.outstanding.amount)} sub={`${data.outstanding.count} unpaid · ${data.outstanding.overdue} overdue`} tone={data.outstanding.overdue ? 'red' : 'amber'} />
         <Stat icon={TrendingUp} label="This financial year" value={formatCompact(data.fy.sales)} sub={`${data.fy.count} invoice${data.fy.count === 1 ? '' : 's'} · ${formatCompact(data.fy.received)} received`} />
@@ -137,27 +136,9 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card title="Sales overview" className="xl:col-span-2" actions={<span className="text-xs text-slate-400">Last 12 months</span>}>
           <div className="-mx-2 h-56 sm:mx-0 sm:h-72">
-            <ResponsiveContainer width="100%" height="100%" debounce={120}>
-              <AreaChart data={data.monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#18733f" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#18733f" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={12} />
-                <YAxis tickFormatter={formatCompact} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={56} />
-                <Tooltip
-                  formatter={(v, name) => [formatMoney(v), name === 'sales' ? 'Sales' : 'Received']}
-                  contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }}
-                  cursor={{ stroke: '#cbd5e1', strokeWidth: 1 }}
-                  isAnimationActive={false}
-                />
-                <Area type="monotone" dataKey="sales" stroke="#18733f" strokeWidth={2.5} fill="url(#g1)" animationDuration={700} animationEasing="ease-out" activeDot={{ r: 4 }} />
-                <Area type="monotone" dataKey="received" stroke="#94a3b8" strokeWidth={2} strokeDasharray="5 4" fill="none" animationDuration={700} animationEasing="ease-out" activeDot={{ r: 4 }} />
-              </AreaChart>
-            </ResponsiveContainer>
+            <Suspense fallback={<div className="skeleton h-full w-full" />}>
+              <SalesChart data={data.monthly} />
+            </Suspense>
           </div>
           <div className="mt-3 flex gap-5 text-xs text-slate-500">
             <span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-brand-600" /> Sales</span>
@@ -198,7 +179,25 @@ export default function Dashboard() {
         actions={<Link to="/invoices" className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700">View all <ArrowRight className="h-3.5 w-3.5" /></Link>}
       >
         {data.recent.length ? (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {data.recent.map((d) => (
+              <li key={d._id} onClick={() => navigate(`/${d.type}s/${d._id}`)} className="flex cursor-pointer items-center gap-3 px-5 py-3 active:bg-slate-50">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${d.type === 'quotation' ? 'bg-sky-50 text-sky-700' : 'bg-brand-50 text-brand-700'}`}>
+                  {d.type === 'quotation' ? <FileText className="h-4 w-4" strokeWidth={1.75} /> : <ReceiptText className="h-4 w-4" strokeWidth={1.75} />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-slate-900">{d.billTo?.name}</p>
+                  <p className="truncate text-xs text-slate-500">{d.number} · {formatDate(d.date)}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-semibold text-slate-900">{formatMoney(d.grandTotal)}</p>
+                  <div className="mt-1"><StatusBadge doc={d} /></div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="bg-slate-50/70">
                 <tr>
@@ -225,6 +224,7 @@ export default function Dashboard() {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <EmptyState
             icon={ReceiptText}

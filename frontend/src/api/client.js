@@ -18,16 +18,52 @@ const api = axios.create({
 /* ---------- in-memory GET cache (stale-while-revalidate) ----------
  * Pages read peek(url, params) to show the last data instantly, then refresh in the background.
  * Any successful POST/PUT/DELETE clears the cache so nothing stale survives an edit. */
-const cache = new Map();
+const STORE_KEY = 'kualish_cache_v1';
+// Lists that are worth remembering between visits (shown instantly next time, then refreshed).
+const PERSIST = /^\/(dashboard|company|auth\/me|customers|products|users|invoices)\?/;
+const cache = new Map(
+  (() => {
+    try {
+      return localStorage.getItem(TOKEN_KEY) ? JSON.parse(localStorage.getItem(STORE_KEY) || '[]') : [];
+    } catch {
+      return [];
+    }
+  })()
+);
+let saveTimer;
+const persist = () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const keep = [...cache].filter(([k]) => PERSIST.test(k)).slice(-40);
+      localStorage.setItem(STORE_KEY, JSON.stringify(keep));
+    } catch {
+      /* storage full or blocked: ignore, memory cache still works */
+    }
+  }, 300);
+};
 const cacheKey = (url, params) =>
   url + '?' + JSON.stringify(Object.keys(params || {}).sort().map((k) => [k, params[k] ?? '']));
 export const peek = (url, params) => cache.get(cacheKey(url, params));
-export const clearCache = () => cache.clear();
+export const clearCache = () => {
+  cache.clear();
+  localStorage.removeItem(STORE_KEY);
+};
+
+/** GET that shares one request when several parts of the app ask for the same thing at once. */
+const inflight = new Map();
+export function getShared(url, params, config = {}) {
+  const key = cacheKey(url, params);
+  if (!inflight.has(key)) {
+    inflight.set(key, api.get(url, { params, ...config }).finally(() => inflight.delete(key)));
+  }
+  return inflight.get(key);
+}
 
 /** Fire-and-forget: load data into the cache before the user opens the page. */
 export function prefetch(url, params) {
   if (cache.has(cacheKey(url, params))) return;
-  api.get(url, { params }).catch(() => {});
+  getShared(url, params).catch(() => {});
 }
 
 api.interceptors.request.use((config) => {
@@ -39,13 +75,20 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => {
     const method = (res.config.method || 'get').toLowerCase();
-    if (method === 'get' && res.config.responseType !== 'blob') cache.set(cacheKey(res.config.url, res.config.params), res.data);
-    else if (method !== 'get') cache.clear();
+    if (method === 'get' && res.config.responseType !== 'blob') {
+      cache.set(cacheKey(res.config.url, res.config.params), res.data);
+      persist();
+    } else if (method !== 'get') {
+      // something changed: forget cached lists, but keep who is logged in
+      for (const k of [...cache.keys()]) if (!/^\/(auth\/me|company)\?/.test(k)) cache.delete(k);
+      persist();
+    }
     return res;
   },
   (err) => {
     if (err.response?.status === 401 && !err.config.url.includes('/auth/login')) {
       localStorage.removeItem(TOKEN_KEY);
+      clearCache();
       if (window.location.pathname !== '/login') window.location.href = '/login';
     }
     return Promise.reject(err);

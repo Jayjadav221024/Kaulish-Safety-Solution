@@ -35,6 +35,12 @@ const load = (importer) =>
       })
   );
 
+// Already logged in? Start downloading the dashboard code now, in parallel with everything else.
+if (localStorage.getItem('kualish_token')) {
+  pages.Dashboard().catch(() => {});
+  import('./components/SalesChart').catch(() => {});
+}
+
 const Login = load(pages.Login);
 const Dashboard = load(pages.Dashboard);
 const Documents = load(pages.Documents);

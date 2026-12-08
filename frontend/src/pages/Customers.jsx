@@ -55,14 +55,37 @@ export default function Customers() {
 
       <div className="card overflow-hidden">
         <div className="border-b border-slate-100 p-4">
-          <div className="relative max-w-sm">
+          <div className="relative sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input className="input pl-9" placeholder="Search name, phone, GSTIN, city…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
 
         {filtered.length ? (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {filtered.map((c) => (
+              <li key={c._id} className="flex items-center gap-3 px-4 py-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">
+                  {c.name[0]?.toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-slate-900">{c.name}</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {[c.phone, c.address?.city].filter(Boolean).join(' · ') || c.contactPerson || '—'}
+                  </p>
+                  {c.gstin && <p className="truncate font-mono text-[11px] text-slate-400">{c.gstin}</p>}
+                </div>
+                <div className="flex shrink-0 items-center">
+                  {c.phone && <a href={`tel:${c.phone}`} title="Call" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600"><Phone className="h-4 w-4" /></a>}
+                  {can('invoices:view') && <button title="Invoices" onClick={() => navigate('/invoices', { state: { q: c.name } })} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600"><ReceiptText className="h-4 w-4" /></button>}
+                  {can('customers:manage') && <button title="Edit" onClick={() => setEditing(c)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-600"><Pencil className="h-4 w-4" /></button>}
+                  {can('customers:manage') && <button title="Delete" onClick={() => setDeleting(c)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="bg-slate-50/70">
                 <tr>
@@ -111,6 +134,7 @@ export default function Customers() {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
           <EmptyState
             icon={Users}

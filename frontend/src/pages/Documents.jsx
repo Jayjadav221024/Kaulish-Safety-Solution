@@ -91,31 +91,31 @@ export default function Documents({ type }) {
       />
 
       {/* summary strip */}
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="card px-5 py-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="card col-span-2 px-4 py-3.5 sm:col-span-1 sm:px-5 sm:py-4">
           <p className="text-xs font-medium text-slate-500">Total {isQuote ? 'quoted' : 'billed'}</p>
-          <p className="mt-1 text-xl font-semibold text-slate-900">{formatMoney(s.total)}</p>
+          <p className="mt-1 truncate text-lg font-semibold sm:text-xl text-slate-900">{formatMoney(s.total)}</p>
         </div>
         {isQuote ? (
           <>
-            <div className="card px-5 py-4">
+            <div className="card min-w-0 px-4 py-3.5 sm:px-5 sm:py-4">
               <p className="text-xs font-medium text-slate-500">Open quotations</p>
-              <p className="mt-1 text-xl font-semibold text-sky-700">{s.open || 0}</p>
+              <p className="mt-1 truncate text-lg font-semibold sm:text-xl text-sky-700">{s.open || 0}</p>
             </div>
-            <div className="card px-5 py-4">
+            <div className="card min-w-0 px-4 py-3.5 sm:px-5 sm:py-4">
               <p className="text-xs font-medium text-slate-500">Converted to invoice</p>
-              <p className="mt-1 text-xl font-semibold text-violet-700">{s.converted || 0}</p>
+              <p className="mt-1 truncate text-lg font-semibold sm:text-xl text-violet-700">{s.converted || 0}</p>
             </div>
           </>
         ) : (
           <>
-            <div className="card px-5 py-4">
+            <div className="card min-w-0 px-4 py-3.5 sm:px-5 sm:py-4">
               <p className="text-xs font-medium text-slate-500">Received</p>
-              <p className="mt-1 text-xl font-semibold text-emerald-700">{formatMoney(s.paid)}</p>
+              <p className="mt-1 truncate text-lg font-semibold sm:text-xl text-emerald-700">{formatMoney(s.paid)}</p>
             </div>
-            <div className="card px-5 py-4">
+            <div className="card min-w-0 px-4 py-3.5 sm:px-5 sm:py-4">
               <p className="text-xs font-medium text-slate-500">Outstanding</p>
-              <p className="mt-1 text-xl font-semibold text-red-600">{formatMoney(s.outstanding)}</p>
+              <p className="mt-1 truncate text-lg font-semibold sm:text-xl text-red-600">{formatMoney(s.outstanding)}</p>
             </div>
           </>
         )}
@@ -146,9 +146,9 @@ export default function Documents({ type }) {
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input className="input w-full pl-9 sm:w-64" placeholder="Search number or customer" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
-            <DatePicker className="w-[150px]" inputClassName="pr-7" placeholder="From date" title="From date" value={from} max={to || undefined} onChange={(v) => { setFrom(v); setPage(1); }} />
+            <DatePicker className="min-w-0 flex-1 sm:w-[150px] sm:flex-none" inputClassName="pr-7" placeholder="From date" title="From date" value={from} max={to || undefined} onChange={(v) => { setFrom(v); setPage(1); }} />
             <span className="text-slate-400">–</span>
-            <DatePicker className="w-[150px]" inputClassName="pr-7" placeholder="To date" title="To date" value={to} min={from || undefined} onChange={(v) => { setTo(v); setPage(1); }} />
+            <DatePicker className="min-w-0 flex-1 sm:w-[150px] sm:flex-none" inputClassName="pr-7" placeholder="To date" title="To date" value={to} min={from || undefined} onChange={(v) => { setTo(v); setPage(1); }} />
             {hasFilters && (
               <Button variant="ghost" size="sm" icon={X} onClick={() => { setQ(''); setFrom(''); setTo(''); }}>Clear</Button>
             )}
@@ -159,7 +159,27 @@ export default function Documents({ type }) {
         {loading && !res ? (
           <div className="flex h-60 items-center justify-center"><Spinner /></div>
         ) : res?.data.length ? (
-          <div className={`overflow-x-auto transition-opacity ${loading ? 'opacity-60' : ''}`}>
+          <div className={`transition-opacity ${loading ? 'opacity-60' : ''}`}>
+          {/* mobile: card list */}
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {res.data.map((d) => (
+              <li key={d._id} onClick={() => navigate(`/${type}s/${d._id}`)} className="flex cursor-pointer items-start gap-3 px-4 py-3.5 active:bg-slate-50">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-slate-900">{d.billTo?.name}</p>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">{d.number} · {formatDate(d.date)}</p>
+                  <div className="mt-2"><StatusBadge doc={d} /></div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-semibold text-slate-900">{formatMoney(d.grandTotal)}</p>
+                  {!isQuote && d.balance > 0 && <p className="mt-0.5 text-xs font-medium text-red-600">Due {formatMoney(d.balance)}</p>}
+                  <button title="Download PDF" className="mt-1.5 -mr-1.5 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-600" onClick={(e) => onDownload(e, d)}>
+                    {downloading === d._id ? <Spinner className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead className="bg-slate-50/70">
                 <tr>
@@ -205,6 +225,7 @@ export default function Documents({ type }) {
               </tbody>
             </table>
           </div>
+          </div>
         ) : (
           <EmptyState
             icon={isQuote ? FileText : ReceiptText}
@@ -216,8 +237,8 @@ export default function Documents({ type }) {
 
         {/* pagination */}
         {res && res.pages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-500">
-            <span>Page {res.page} of {res.pages} · {res.total} records</span>
+          <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-sm text-slate-500">
+            <span className="text-xs sm:text-sm">Page {res.page} of {res.pages} · {res.total} records</span>
             <div className="flex gap-2">
               <Button variant="secondary" size="sm" icon={ChevronLeft} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Prev</Button>
               <Button variant="secondary" size="sm" disabled={page >= res.pages} onClick={() => setPage((p) => p + 1)}>
