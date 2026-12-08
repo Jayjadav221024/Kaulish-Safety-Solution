@@ -6,6 +6,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
+    "build": "npm install --prefix ../frontend --include=dev && npm run build --prefix ../frontend",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed.js"
   },

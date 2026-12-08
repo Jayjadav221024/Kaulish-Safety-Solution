@@ -1,4 +1,7 @@
 import 'dotenv/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
@@ -20,6 +23,19 @@ app.use(express.json({ limit: '5mb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
 app.use('/api', routes);
+
+// Production: serve the built React app (frontend/dist) from this same server.
+const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend/dist');
+if (fs.existsSync(path.join(webDir, 'index.html'))) {
+  app.use(express.static(webDir, { maxAge: '1y', index: false }));
+  // Any non-API GET (e.g. /invoices/123) gets index.html so React Router can handle it.
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(webDir, 'index.html'));
+  });
+}
+
 app.use(notFound);
 app.use(errorHandler);
 

@@ -1,0 +1,25 @@
+# Render Blueprint: one web service that runs the API and serves the React app.
+services:
+  - type: web
+    name: kualish-billing
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run build   # backend's build script also builds the frontend
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false          # paste your MongoDB Atlas connection string in the dashboard
+      - key: JWT_SECRET
+        generateValue: true  # Render creates a strong random secret
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: ADMIN_NAME
+        value: Admin
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
