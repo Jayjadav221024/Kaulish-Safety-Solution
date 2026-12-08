@@ -42,8 +42,13 @@ export default class ErrorBoundary extends Component {
         </div>
         <h2 className="text-base font-semibold text-ink">{updated ? 'A new version is available' : 'Something went wrong on this page'}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          {updated ? 'Reload to get the latest version of the app.' : 'Try reloading. If it keeps happening, tell your administrator.'}
+          {updated ? 'Reload to get the latest version of the app.' : 'Try reloading. If it keeps happening, send this message to your developer:'}
         </p>
+        {!updated && (
+          <pre className="mt-3 max-h-28 overflow-auto rounded-lg bg-slate-50 px-3 py-2 text-left font-mono text-[11px] whitespace-pre-wrap text-slate-600">
+            {String(error?.message || error)}
+          </pre>
+        )}
         <button
           onClick={() => {
             clearReloadFlag();

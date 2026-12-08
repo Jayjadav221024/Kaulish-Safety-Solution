@@ -20,7 +20,8 @@ const app = express();
 
 const origins = (process.env.CLIENT_URL || '').split(',').map((s) => s.trim()).filter(Boolean);
 app.use(compression()); // gzip API responses and the website files
-app.use(cors({ origin: origins.length ? origins : true }));
+// maxAge: browsers cache the CORS pre-check for 24h instead of sending it before every request
+app.use(cors({ origin: origins.length ? origins : true, maxAge: 86400 }));
 app.use(express.json({ limit: '5mb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 

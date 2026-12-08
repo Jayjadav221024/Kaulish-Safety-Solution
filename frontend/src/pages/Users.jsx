@@ -9,7 +9,21 @@ import { Button, ConfirmDialog, EmptyState, Input, Modal, PageHeader, PageLoader
 import { errorMessage, formatDate } from '../utils/helpers';
 import { ALL_PERMISSIONS, PERMISSION_GROUPS, ROLES, ROLE_BADGE, roleOf } from '../utils/permissions';
 
-const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+/** Make every user record safe to render, even if some fields are missing in the database. */
+const normalizeUsers = (data) =>
+  (Array.isArray(data) ? data : Array.isArray(data?.users) ? data.users : [])
+    .filter(Boolean)
+    .map((u) => ({
+      ...u,
+      name: String(u.name || u.email || 'Unnamed user'),
+      email: String(u.email || ''),
+      phone: u.phone || '',
+      role: u.role || 'custom',
+      permissions: Array.isArray(u.permissions) ? u.permissions : [],
+      isActive: u.isActive !== false,
+    }));
+
+const sameSet = (a = [], b = []) => a.length === b.length && a.every((x) => b.includes(x));
 const roleForPermissions = (perms) => ROLES.find((r) => r.key !== 'custom' && r.key !== 'admin' && sameSet(r.permissions, perms))?.key || 'custom';
 
 function RoleBadge({ role }) {
@@ -49,7 +63,7 @@ function UserModal({ open, onClose, user, onSaved, isSelf }) {
     if (!open) return;
     setForm(
       user
-        ? { name: user.name, email: user.email, phone: user.phone || '', role: user.role, permissions: user.permissions || [] }
+        ? { name: user.name || '', email: user.email || '', phone: user.phone || '', role: user.role || 'custom', permissions: Array.isArray(user.permissions) ? user.permissions : [] }
         : { name: '', email: '', phone: '', password: '', role: 'billing', permissions: roleOf('billing').permissions }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -259,14 +273,14 @@ function ResetPasswordModal({ user, onClose }) {
 /* ------------------------------------------------------------------ */
 export default function Users() {
   const { user: me } = useApp();
-  const [list, setList] = useState(() => peek('/users') || null);
+  const [list, setList] = useState(() => (peek('/users') ? normalizeUsers(peek('/users')) : null));
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | user
   const [resetting, setResetting] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const load = () => api.get('/users').then((r) => setList(r.data)).catch((e) => toast.error(errorMessage(e)));
+  const load = () => api.get('/users').then((r) => setList(normalizeUsers(r.data))).catch((e) => toast.error(errorMessage(e)));
   useEffect(() => {
     load();
   }, []);
@@ -274,7 +288,7 @@ export default function Users() {
   const filtered = useMemo(() => {
     const s = q.toLowerCase().trim();
     if (!list) return [];
-    return s ? list.filter((u) => [u.name, u.email, u.phone, roleOf(u.role).label].some((v) => (v || '').toLowerCase().includes(s))) : list;
+    return s ? list.filter((u) => [u.name, u.email, u.phone, roleOf(u.role).label].some((v) => String(v || '').toLowerCase().includes(s))) : list;
   }, [list, q]);
 
   const toggleActive = async (u, isActive) => {
@@ -357,7 +371,7 @@ export default function Users() {
                       <td className="td">
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700">
-                            {u.name[0]?.toUpperCase()}
+                            {u.name.charAt(0).toUpperCase() || '?'}
                           </div>
                           <div>
                             <p className="font-semibold text-ink">
