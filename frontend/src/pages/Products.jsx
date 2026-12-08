@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Plus, Search, Pencil, Trash2, Package } from 'lucide-react';
-import api from '../api/client';
+import api, { peek } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Button, ConfirmDialog, EmptyState, PageHeader, PageLoader } from '../components/ui';
 import { ProductFormModal } from '../components/forms';
@@ -9,7 +9,7 @@ import { errorMessage, formatMoney } from '../utils/helpers';
 
 export default function Products() {
   const { company, can } = useApp();
-  const [list, setList] = useState(null);
+  const [list, setList] = useState(() => peek('/products') || null);
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);

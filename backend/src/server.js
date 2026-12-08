@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import morgan from 'morgan';
 import { connectDB } from './config/db.js';
 import routes from './routes/index.js';
@@ -18,6 +19,7 @@ if (!process.env.JWT_SECRET) {
 const app = express();
 
 const origins = (process.env.CLIENT_URL || '').split(',').map((s) => s.trim()).filter(Boolean);
+app.use(compression()); // gzip API responses and the website files
 app.use(cors({ origin: origins.length ? origins : true }));
 app.use(express.json({ limit: '5mb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));

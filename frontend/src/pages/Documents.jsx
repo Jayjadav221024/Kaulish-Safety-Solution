@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Plus, Search, Download, Eye, ReceiptText, FileText, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import api, { downloadPdf } from '../api/client';
+import api, { downloadPdf, peek } from '../api/client';
 import { Button, CountBadge, EmptyState, PageHeader, Spinner, StatusBadge } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { errorMessage, formatDate, formatMoney } from '../utils/helpers';
@@ -37,8 +37,9 @@ export default function Documents({ type }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
-  const [res, setRes] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const listParams = { type, status, q: search, from, to, page, limit: 15 };
+  const [res, setRes] = useState(() => peek('/invoices', listParams) || null);
+  const [loading, setLoading] = useState(!res);
   const [downloading, setDownloading] = useState(null);
 
   // debounce search box
@@ -51,12 +52,19 @@ export default function Documents({ type }) {
   }, [q]);
 
   useEffect(() => {
-    setLoading(true);
+    const params = { type, status, q: search, from, to, page, limit: 15 };
+    const cached = peek('/invoices', params);
+    if (cached) setRes(cached); // show instantly, refresh quietly
+    setLoading(!cached);
+    let alive = true;
     api
-      .get('/invoices', { params: { type, status, q: search, from, to, page, limit: 15 } })
-      .then((r) => setRes(r.data))
-      .catch((e) => toast.error(errorMessage(e)))
-      .finally(() => setLoading(false));
+      .get('/invoices', { params })
+      .then((r) => alive && setRes(r.data))
+      .catch((e) => alive && toast.error(errorMessage(e)))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
   }, [type, status, search, from, to, page]);
 
   const onDownload = async (e, doc) => {

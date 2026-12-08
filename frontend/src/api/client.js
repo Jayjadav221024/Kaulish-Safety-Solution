@@ -15,6 +15,21 @@ const api = axios.create({
   baseURL: resolveBaseURL(),
 });
 
+/* ---------- in-memory GET cache (stale-while-revalidate) ----------
+ * Pages read peek(url, params) to show the last data instantly, then refresh in the background.
+ * Any successful POST/PUT/DELETE clears the cache so nothing stale survives an edit. */
+const cache = new Map();
+const cacheKey = (url, params) =>
+  url + '?' + JSON.stringify(Object.keys(params || {}).sort().map((k) => [k, params[k] ?? '']));
+export const peek = (url, params) => cache.get(cacheKey(url, params));
+export const clearCache = () => cache.clear();
+
+/** Fire-and-forget: load data into the cache before the user opens the page. */
+export function prefetch(url, params) {
+  if (cache.has(cacheKey(url, params))) return;
+  api.get(url, { params }).catch(() => {});
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
@@ -22,7 +37,12 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    const method = (res.config.method || 'get').toLowerCase();
+    if (method === 'get' && res.config.responseType !== 'blob') cache.set(cacheKey(res.config.url, res.config.params), res.data);
+    else if (method !== 'get') cache.clear();
+    return res;
+  },
   (err) => {
     if (err.response?.status === 401 && !err.config.url.includes('/auth/login')) {
       localStorage.removeItem(TOKEN_KEY);

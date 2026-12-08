@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import api, { TOKEN_KEY } from '../api/client';
+import api, { TOKEN_KEY, clearCache } from '../api/client';
 
 const AppContext = createContext(null);
 
@@ -29,6 +29,7 @@ export function AppProvider({ children }) {
   }, [loadSession]);
 
   const login = async (email, password) => {
+    clearCache();
     const { data } = await api.post('/auth/login', { email, password });
     localStorage.setItem(TOKEN_KEY, data.token);
     setUser(data.user);
@@ -38,6 +39,7 @@ export function AppProvider({ children }) {
 
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY);
+    clearCache();
     setUser(null);
     setCompany(null);
   };

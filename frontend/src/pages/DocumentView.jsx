@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import {
   ArrowLeft, Download, Printer, Pencil, Trash2, Copy, IndianRupee, ArrowRightLeft, MessageCircle, X, Building2, Phone, Mail,
 } from 'lucide-react';
-import api, { downloadPdf, fetchPdf, openPdf } from '../api/client';
+import api, { downloadPdf, fetchPdf, openPdf, peek } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Button, Card, ConfirmDialog, PageLoader, Spinner, StatusBadge } from '../components/ui';
 import { PaymentModal } from '../components/forms';
@@ -17,7 +17,7 @@ export default function DocumentView({ type }) {
   const isQuote = type === 'quotation';
   const label = isQuote ? 'Quotation' : 'Invoice';
 
-  const [doc, setDoc] = useState(null);
+  const [doc, setDoc] = useState(() => peek(`/invoices/${id}`) || null);
   const [pdfUrl, setPdfUrl] = useState(null);
   const [busy, setBusy] = useState(null);
   const [payOpen, setPayOpen] = useState(false);

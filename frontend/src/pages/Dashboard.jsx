@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TrendingUp, Wallet, CircleAlert, FileText, Plus, ArrowRight, ReceiptText, RefreshCw } from 'lucide-react';
-import api from '../api/client';
+import api, { peek } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Button, Card, EmptyState, StatusBadge } from '../components/ui';
 import { formatCompact, formatDate, formatMoney, formatQty } from '../utils/helpers';
@@ -62,7 +62,7 @@ function DashboardSkeleton() {
 export default function Dashboard() {
   const { user, can } = useApp();
   const navigate = useNavigate();
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => peek('/dashboard') || null);
   const [error, setError] = useState(false);
 
   const load = useCallback((signal) => {

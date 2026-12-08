@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Plus, Search, Pencil, Trash2, Users, ReceiptText, Phone, MapPin } from 'lucide-react';
-import api from '../api/client';
+import api, { peek } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Button, ConfirmDialog, EmptyState, PageHeader, PageLoader } from '../components/ui';
 import { CustomerFormModal } from '../components/forms';
@@ -11,7 +11,7 @@ import { errorMessage } from '../utils/helpers';
 export default function Customers() {
   const navigate = useNavigate();
   const { can } = useApp();
-  const [list, setList] = useState(null);
+  const [list, setList] = useState(() => peek('/customers') || null);
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null); // null | {} | customer
   const [deleting, setDeleting] = useState(null);

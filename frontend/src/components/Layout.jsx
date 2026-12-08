@@ -7,6 +7,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { roleOf } from '../utils/permissions';
 import { PageLoader } from './ui';
+import ErrorBoundary from './ErrorBoundary';
 
 const SECTIONS = [
   { title: 'Overview', items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, perm: 'dashboard:view' }] },
@@ -267,9 +268,11 @@ export default function Layout() {
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {/* keyed by path so each page fades in; Suspense keeps the shell visible while a page chunk loads */}
           <div key={location.pathname} className="animate-page-in">
-            <Suspense fallback={<PageLoader />}>
-              <Outlet />
-            </Suspense>
+            <ErrorBoundary key={location.pathname}>
+              <Suspense fallback={<PageLoader />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>

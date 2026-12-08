@@ -3,6 +3,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useApp } from './context/AppContext';
 import Layout from './components/Layout';
+import ErrorBoundary, { clearReloadFlag, isChunkError, reloadForNewVersion } from './components/ErrorBoundary';
+import { prefetch } from './api/client';
 import { EmptyState, PageLoader } from './components/ui';
 
 // Pages are split into separate chunks so the first load is fast; each is fetched on demand.
@@ -18,20 +20,43 @@ const pages = {
   Users: () => import('./pages/Users'),
   Account: () => import('./pages/Account'),
 };
-const Login = lazy(pages.Login);
-const Dashboard = lazy(pages.Dashboard);
-const Documents = lazy(pages.Documents);
-const DocumentForm = lazy(pages.DocumentForm);
-const DocumentView = lazy(pages.DocumentView);
-const Customers = lazy(pages.Customers);
-const Products = lazy(pages.Products);
-const Settings = lazy(pages.Settings);
-const Users = lazy(pages.Users);
-const Account = lazy(pages.Account);
+/** lazy() that retries once, then reloads the app if the file vanished after a new deploy. */
+const load = (importer) =>
+  lazy(() =>
+    importer()
+      .catch(() => new Promise((r) => setTimeout(r, 400)).then(importer))
+      .then((m) => {
+        clearReloadFlag();
+        return m;
+      })
+      .catch((err) => {
+        if (isChunkError(err) && reloadForNewVersion()) return new Promise(() => {}); // page is reloading
+        throw err;
+      })
+  );
+
+const Login = load(pages.Login);
+const Dashboard = load(pages.Dashboard);
+const Documents = load(pages.Documents);
+const DocumentForm = load(pages.DocumentForm);
+const DocumentView = load(pages.DocumentView);
+const Customers = load(pages.Customers);
+const Products = load(pages.Products);
+const Settings = load(pages.Settings);
+const Users = load(pages.Users);
+const Account = load(pages.Account);
 
 /** Warm up the remaining page chunks while the browser is idle, so navigation feels instant. */
-function prefetchPages() {
-  const run = () => Object.values(pages).forEach((load) => load().catch(() => {}));
+function prefetchPages(can) {
+  const run = () => {
+    Object.values(pages).forEach((importer) => importer().catch(() => {}));
+    // warm the data for the most-used pages too
+    if (can('dashboard:view')) prefetch('/dashboard');
+    if (can('invoices:view')) prefetch('/invoices', { type: 'invoice', status: '', q: '', from: '', to: '', page: 1, limit: 15 });
+    if (can('quotations:view')) prefetch('/invoices', { type: 'quotation', status: '', q: '', from: '', to: '', page: 1, limit: 15 });
+    if (can('customers:view')) prefetch('/customers');
+    if (can('products:view')) prefetch('/products');
+  };
   if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 3000 });
   else setTimeout(run, 1500);
 }
@@ -71,13 +96,14 @@ function Home() {
 }
 
 export default function App() {
-  const { user, loading } = useApp();
+  const { user, loading, can } = useApp();
 
   useEffect(() => {
-    if (user) prefetchPages();
-  }, [user]);
+    if (user) prefetchPages(can);
+  }, [user, can]);
 
   return (
+    <ErrorBoundary>
     <Suspense fallback={<div className="flex h-screen items-center justify-center"><PageLoader /></div>}>
     <Routes>
       <Route path="/login" element={!loading && user ? <Navigate to="/" replace /> : <Login />} />
@@ -100,5 +126,6 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </Suspense>
+    </ErrorBoundary>
   );
 }

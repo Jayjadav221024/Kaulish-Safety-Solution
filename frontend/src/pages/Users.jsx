@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import {
   UserPlus, Pencil, Trash2, KeyRound, ShieldCheck, Users as UsersIcon, UserCheck, Search, Check, Eye, EyeOff, Lock,
 } from 'lucide-react';
-import api from '../api/client';
+import api, { peek } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Button, ConfirmDialog, EmptyState, Input, Modal, PageHeader, PageLoader, Toggle } from '../components/ui';
 import { errorMessage, formatDate } from '../utils/helpers';
@@ -259,7 +259,7 @@ function ResetPasswordModal({ user, onClose }) {
 /* ------------------------------------------------------------------ */
 export default function Users() {
   const { user: me } = useApp();
-  const [list, setList] = useState(null);
+  const [list, setList] = useState(() => peek('/users') || null);
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | user
   const [resetting, setResetting] = useState(null);
