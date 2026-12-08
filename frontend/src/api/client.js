@@ -2,8 +2,17 @@ import axios from 'axios';
 
 export const TOKEN_KEY = 'kualish_token';
 
+/**
+ * API base URL. Accepts "/api", "https://backend.onrender.com" or "https://backend.onrender.com/api/"
+ * and always ends up as ".../api" (all backend routes live under /api).
+ */
+function resolveBaseURL() {
+  const raw = (import.meta.env.VITE_API_URL || '/api').trim().replace(/\/+$/, '');
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
+}
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: resolveBaseURL(),
 });
 
 api.interceptors.request.use((config) => {
